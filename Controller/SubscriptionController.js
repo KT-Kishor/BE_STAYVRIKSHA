@@ -21,6 +21,10 @@ async function getPackage(req, res, next) {
         if (req.query.PackageName) req.body.filters.PackageName = req.query.PackageName;
         if (req.query.IsActive) req.body.filters.IsActive = req.query.IsActive;
 
+           req.body.sort = {
+           PackagePriority: "asc"
+          };
+
         const data = await CommonReadWithFilters(req, res, next);
 
         res.send({ success: true, data });

@@ -574,13 +574,14 @@ async function getHM_DamageItem(req, res, next) {
   try {
     // Step 1: Prepare filters
     const companyItemFilters = {};
-    if (req.query.DamageID) companyItemFilters.DamageID = req.query.DamageID;
+    if (req.query.DamageID) companyItemFilters.DamageID = req.query.DamageID.split(",");
+
     if (req.query.ItemID) companyItemFilters.ItemID = req.query.ItemID;
 
     // Step 2: Read HM_DamageItem data
     req.body.tableName = "HM_DamageItem";
     req.body.filters = companyItemFilters;
-    const HM_DamageItems = await CommonReadCall(req, res, next);
+    const HM_DamageItems = await CommonReadWithFilters(req, res, next);
     if (!HM_DamageItems || HM_DamageItems.error) {
       return res.status(500).send({
         success: false,
@@ -592,7 +593,7 @@ async function getHM_DamageItem(req, res, next) {
     // Step 4: Read HM_Damage data
     req.body.tableName = "HM_Damage";
     req.body.filters = { DamageID: req.query.DamageID };  // Ensure only DamageID used for header
-    const HM_Damage = await CommonReadCall(req, res, next);
+    const HM_Damage = await CommonReadWithFilters(req, res, next);
     if (!HM_Damage || HM_Damage.error) {
       return res.status(500).send({
         success: false,
