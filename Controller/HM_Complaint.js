@@ -166,7 +166,7 @@ async function ComplaintSubmitEmail(req, res, next) {
     }else{
         body = body.replaceAll(
         "<Message>",
-        "Raised"
+        "raised"
     );
     }
 
