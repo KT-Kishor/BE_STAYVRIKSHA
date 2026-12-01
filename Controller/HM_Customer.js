@@ -1394,7 +1394,7 @@ async function putHM_Customer(req, res, next) {
       }));
       await CommounMultipalUpdate(req, res, next);
     }
- 
+      if(payload.Booking?.[0]?.Status !=="Cancelled" && payload.Booking?.[0]?.Status !=="Completed") {
        req.body.tableName = "HM_BookingHistory";
        req.body.data={
         ID:randomUUID(),
@@ -1405,6 +1405,8 @@ async function putHM_Customer(req, res, next) {
         Status: payload.Booking?.[0]?.Status || "",
        }
       await CommonCreateCall(req, res, next);
+      }
+      
 
     //  7️⃣ SEND CANCEL MAIL
     for (const booking of cancelledBookings) {
@@ -1426,6 +1428,17 @@ async function putHM_Customer(req, res, next) {
         BookingID: booking.BookingID
       };
 
+       req.body.tableName = "HM_BookingHistory";
+       req.body.data={
+        ID:randomUUID(),
+        BookingID: payload.Booking?.[0]?.BookingID || "",
+        Date: new Date().toISOString(),
+        Comment:  "Booking details Cancelled",
+        Name: LoginName || "",
+        Status: payload.Booking?.[0]?.Status || "",
+       }
+      await CommonCreateCall(req, res, next);
+
       await BookingCancelledEmail(req, res, next, pdfAttachment);
     }
 
@@ -1444,6 +1457,16 @@ async function putHM_Customer(req, res, next) {
         Currency: booking.Currency || ""
       };
 
+      req.body.tableName = "HM_BookingHistory";
+
+       req.body.data={
+        ID:randomUUID(),
+        BookingID: payload.Booking?.[0]?.BookingID || "",
+        Date: new Date().toISOString(),
+        Comment:  "Booking details Completed",
+        Name: LoginName || "",
+        Status: payload.Booking?.[0]?.Status || "",
+       }
       await CheckoutCompletedEmail(req, res, next);
     }
 
