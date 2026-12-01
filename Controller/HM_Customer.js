@@ -1433,7 +1433,7 @@ async function putHM_Customer(req, res, next) {
         ID:randomUUID(),
         BookingID: payload.Booking?.[0]?.BookingID || "",
         Date: new Date().toISOString(),
-        Comment:  "Booking details Cancelled",
+        Comment:  "Booking Cancelled",
         Name: LoginName || "",
         Status: payload.Booking?.[0]?.Status || "",
        }
@@ -1463,7 +1463,7 @@ async function putHM_Customer(req, res, next) {
         ID:randomUUID(),
         BookingID: payload.Booking?.[0]?.BookingID || "",
         Date: new Date().toISOString(),
-        Comment:  "Booking details Completed",
+        Comment:  "Booking Completed",
         Name: LoginName || "",
         Status: payload.Booking?.[0]?.Status || "",
        }
