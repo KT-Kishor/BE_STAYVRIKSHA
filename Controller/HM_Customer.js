@@ -1467,6 +1467,8 @@ async function putHM_Customer(req, res, next) {
         Name: LoginName || "",
         Status: payload.Booking?.[0]?.Status || "",
        }
+      await CommonCreateCall(req, res, next);
+
       await CheckoutCompletedEmail(req, res, next);
     }
 
