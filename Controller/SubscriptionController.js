@@ -4,7 +4,9 @@ const {
     CommonCreateCall,
     CommonUpdateCall,
     CommonDeleteCall,
-    CommonReadWithFilters
+    CommonReadWithFilters,
+    CommonReadCall,
+    CommonSendEmail
 } = require("./CommonController");
 
 
@@ -155,11 +157,34 @@ async function postSubscriptionPayment(req, res, next) {
         var LoginRole = data.LoginRole;
         var UserID = data.UserID;
         var UserName = data.UserName;
+        var StartDate = data.StartDate;
+
+        var EndDate = data.EndDate;
+
+        var PackageName = data.PackageName;
+
+        var SubscriptionStatus = data.SubscriptionStatus;
+        var pdfAttachment = data.pdfAttachment;
+
+        var EmailID = data.EmailID;
+
+
 
         // REMOVE EXTRA FIELDS
         delete data.UserID;
         delete data.UserName;
         delete data.LoginRole;
+        delete data.StartDate;
+        delete data.pdfAttachment;
+
+
+        delete data.EndDate;
+
+        delete data.PackageName;
+        delete data.SubscriptionStatus;
+        delete data.EmailID;
+
+
 
         // SAVE PAYMENT
         req.body.data = data;
@@ -186,11 +211,78 @@ async function postSubscriptionPayment(req, res, next) {
         req.body.data = { Subscription_Role: LoginRole };
 
         await CommonUpdateCall(req, res, next);
+
+
+            const emailPayload = {
+            UserName: UserName || "Customer",
+            StartDate: StartDate,
+            EndDate: EndDate,
+            PackageName: PackageName,
+            SubscriptionStatus: SubscriptionStatus,
+            EmailID: EmailID,
+            pdfAttachment: pdfAttachment
+        };
+
+        req.body = emailPayload;
+        await SubscriptionEmail(req, res, next, pdfAttachment);
+
         return res.send({ success: true, message: "Payment saved successfully" });
     } catch (error) {
         return res.status(500).send({ success: false, message: error.message || "Technical error, please contact administrator" });
     }
 }
+async function SubscriptionEmail(req, res, next, pdfAttachment) {
+  try {
+    req.body.tableName = "EmailContent";
+
+      req.body.filters = { Type: "HM_Subscription" };
+
+    var emailContentData = await CommonReadCall(req, res, next);
+    if (!emailContentData || emailContentData.length === 0) {
+      return res
+        .status(404)
+        .send({ success: false, message: "Email content not found" });
+    }
+
+    var emailContent = emailContentData[0];
+
+    const from = emailContent.FormEmailId;
+    const fromName = emailContent.FormName;
+
+    const to = [req.body.EmailID];
+    const toName = req.body.UserName;
+    let subject = emailContent.Subject;
+
+    let attachments = [];
+
+    if (pdfAttachment && pdfAttachment.content.Base64) {
+      attachments.push({
+        filename: pdfAttachment.fileName || "BookingVoucher.pdf",
+        content: Buffer.from(pdfAttachment.content.Base64, "base64"),
+        contentType: pdfAttachment.mimeType || "application/pdf",
+      });
+    }
+
+    // Ensure replacements are applied
+    let body = emailContent.Body;
+
+    body = body
+        .replaceAll("<UserName>", req.body.UserName)
+        .replaceAll("<StartDate>", req.body.StartDate)
+        .replaceAll("<EndDate>", req.body.EndDate)
+        .replaceAll("<PackageName>", req.body.PackageName)
+        .replaceAll("<SubscriptionStatus>", req.body.SubscriptionStatus)
+
+    const CC = emailContent.CCEmailId ? emailContent.CCEmailId.split(",") : [];
+    const replyTo = emailContent.ReplyToEmailId;
+
+    await CommonSendEmail(req, from, fromName, to, toName, subject, body, CC, replyTo, attachments);
+  }
+  catch (error) {
+    return res.status(500).send({ success: false, message: "Internal server error" });
+  }
+}
+
 
 async function putSubscriptionPayment(req, res, next) {
     try {
