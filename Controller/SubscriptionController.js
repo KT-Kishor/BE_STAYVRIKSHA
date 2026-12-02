@@ -167,6 +167,9 @@ async function postSubscriptionPayment(req, res, next) {
         var pdfAttachment = data.pdfAttachment;
 
         var EmailID = data.EmailID;
+        var Update = data.Update
+;
+
 
 
 
@@ -176,6 +179,8 @@ async function postSubscriptionPayment(req, res, next) {
         delete data.LoginRole;
         delete data.StartDate;
         delete data.pdfAttachment;
+        delete data.Update;
+
 
 
         delete data.EndDate;
@@ -221,7 +226,8 @@ async function postSubscriptionPayment(req, res, next) {
             SubscriptionStatus: SubscriptionStatus,
             EmailID: EmailID,
             pdfAttachment: pdfAttachment,
-            Amount: data.Amount
+            Amount: data.Amount,
+            Update: Update
         };
 
         req.body = emailPayload;
@@ -254,9 +260,14 @@ async function SubscriptionEmail(req, res, next, pdfAttachment) {
     const toName = req.body.UserName;
     let subject = emailContent.Subject;
 
+     subject = subject.replaceAll(
+    "<Message>",
+    req.body.Update ? "Upgraded" : "Activated"
+);
+
     let attachments = [];
 
-    if (pdfAttachment && pdfAttachment.content.Base64) {
+    if (pdfAttachment) {
       attachments.push({
         filename: pdfAttachment.fileName || "BookingVoucher.pdf",
         content: Buffer.from(pdfAttachment.content.Base64, "base64"),
@@ -273,7 +284,7 @@ async function SubscriptionEmail(req, res, next, pdfAttachment) {
         .replaceAll("<EndDate>", req.body.EndDate)
         .replaceAll("<PackageName>", req.body.PackageName)
         .replaceAll("<SubscriptionStatus>", req.body.SubscriptionStatus)
-        .replaceAll("<Amount>", req.body.Amount);
+        .replaceAll("<Amount>", Number(req.body.Amount).toFixed(2) + " INR");
     const CC = emailContent.CCEmailId ? emailContent.CCEmailId.split(",") : [];
     const replyTo = emailContent.ReplyToEmailId;
 
