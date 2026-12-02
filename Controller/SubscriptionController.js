@@ -220,7 +220,8 @@ async function postSubscriptionPayment(req, res, next) {
             PackageName: PackageName,
             SubscriptionStatus: SubscriptionStatus,
             EmailID: EmailID,
-            pdfAttachment: pdfAttachment
+            pdfAttachment: pdfAttachment,
+            Amount: data.Amount
         };
 
         req.body = emailPayload;
@@ -272,7 +273,7 @@ async function SubscriptionEmail(req, res, next, pdfAttachment) {
         .replaceAll("<EndDate>", req.body.EndDate)
         .replaceAll("<PackageName>", req.body.PackageName)
         .replaceAll("<SubscriptionStatus>", req.body.SubscriptionStatus)
-
+        .replaceAll("<Amount>", req.body.Amount);
     const CC = emailContent.CCEmailId ? emailContent.CCEmailId.split(",") : [];
     const replyTo = emailContent.ReplyToEmailId;
 
