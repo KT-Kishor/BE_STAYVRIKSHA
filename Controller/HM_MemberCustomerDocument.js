@@ -329,7 +329,7 @@ async function putHM_MemberDocument(req, res, next) {
             ID:randomUUID(),
             BookingID: payload[0].Members[0].BookingID || "",
             Date: new Date().toISOString(),
-            Comment: `${payload[0].Members[0].Name} Document Updated` || "",
+            Comment: `${payload[0].Members[0].Name}'s Document Updated` || "",
             Name: payload[0].Members[0].LoginName || "",
             Status: "Document Updated" || "",
            }
