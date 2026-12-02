@@ -238,6 +238,16 @@ async function postSubscriptionPayment(req, res, next) {
         return res.status(500).send({ success: false, message: error.message || "Technical error, please contact administrator" });
     }
 }
+function formatDate(dateString) {
+  const date = new Date(dateString);
+  if (isNaN(date)) return ""; // return empty if invalid date
+
+  const day = String(date.getDate()).padStart(2, "0");
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const year = date.getFullYear();
+
+  return `${day}/${month}/${year}`;
+}
 async function SubscriptionEmail(req, res, next, pdfAttachment) {
   try {
     req.body.tableName = "EmailContent";
@@ -280,8 +290,8 @@ async function SubscriptionEmail(req, res, next, pdfAttachment) {
 
     body = body
         .replaceAll("<UserName>", req.body.UserName)
-        .replaceAll("<StartDate>", req.body.StartDate)
-        .replaceAll("<EndDate>", req.body.EndDate)
+        .replaceAll("<StartDate>", formatDate(req.body.StartDate))
+        .replaceAll("<EndDate>", formatDate(req.body.EndDate))
         .replaceAll("<PackageName>", req.body.PackageName)
         .replaceAll("<SubscriptionStatus>", req.body.SubscriptionStatus)
         .replaceAll("<Amount>", Number(req.body.Amount).toFixed(2) + " INR");

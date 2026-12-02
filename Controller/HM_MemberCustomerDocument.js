@@ -323,6 +323,18 @@ async function putHM_MemberDocument(req, res, next) {
                 }
             }
         }
+        if(payload[0].Members[0].BookingID){
+         req.body.tableName = "HM_BookingHistory";
+           req.body.data={
+            ID:randomUUID(),
+            BookingID: payload[0].Members[0].BookingID || "",
+            Date: new Date().toISOString(),
+            Comment: `${payload[0].Members[0].Name} Document Updated` || "",
+            Name: payload[0].Members[0].LoginName || "",
+            Status: "Document Updated" || "",
+           }
+          await CommonCreateCall(req, res, next);
+        }
 
         return res.status(200).send({
             success: true,

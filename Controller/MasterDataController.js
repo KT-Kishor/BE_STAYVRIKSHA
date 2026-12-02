@@ -712,7 +712,9 @@ await GSTINEmail(
         CustomerEmail: email,
         PropertyName: branchData.Name || "",
         PropertyType: branchData.PropertyType || "",
-        GSTIN: newGSTIN
+        GSTIN: newGSTIN,
+        EmailID: branchData.EmailID || "",
+        MobileNo: branchData.STD + "" + branchData.Contact || "",
     }
 );
             }
@@ -791,6 +793,14 @@ async function GSTINEmail(req, res, next, emailData) {
             .replaceAll(
                 "<GSTIN>",
                 emailData.GSTIN || ""
+            )
+              .replaceAll(
+                "<PropertyMobileNo>",
+                emailData.MobileNo || ""
+            )
+              .replaceAll(
+                "<PropertyEmail>",
+                emailData.EmailID || ""
             );
 
         const CC = emailContent.CCEmailId
