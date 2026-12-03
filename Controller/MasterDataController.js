@@ -714,7 +714,7 @@ await GSTINEmail(
         PropertyType: branchData.PropertyType || "",
         GSTIN: newGSTIN,
         EmailID: branchData.EmailID || "",
-        MobileNo: branchData.STD + "" + branchData.Contact || "",
+        MobileNo: branchData.STD + " " + branchData.Contact || "",
     }
 );
             }
