@@ -6,19 +6,22 @@ const razorpay = new Razorpay({
     key_secret: process.env.RAZORPAY_SECRET
 });
 
+
 async function createOrder(req, res, next) {
     try {
+        const amountInPaise = Math.round(Number(req.body.amount) * 100);
+
         const options = {
-            amount: req.body.amount * 100,
+            amount: amountInPaise,
             currency: "INR",
             receipt: "receipt_" + Date.now()
         };
-        const order = await razorpay.orders.create(options);
-        res.send({success: true,data: order});
-    } catch (error) {
-        res.status(500).send({success: false,message:error.message ||"Technical error"});
-    }
 
+        const order = await razorpay.orders.create(options);
+        res.status(200).send({ success: true, data: order });
+    } catch (error) {
+        res.status(500).send({ success: false, message: error.message || "Technical error" });
+    }
 }
 
 async function verifyPayment(req, res, next) {
