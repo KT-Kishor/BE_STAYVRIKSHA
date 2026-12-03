@@ -98,18 +98,123 @@ async function postSubscription(req, res, next) {
         req.body.tableName = "Subscription";
         var SubscriptionID = randomUUID();
         req.body.data.SubscriptionID = SubscriptionID;
+        var PackageName = req.body.data.PackageName;
+        var EmailID = req.body.data.EmailID;
+        var Update = req.body.data.Update;
+
+
+        delete req.body.data.PackageName;
+        delete req.body.data.EmailID;
+        delete req.body.data.Update;
+
+
+
         await CommonCreateCall(req, res, next);
+
+      if(req.body.data.IsTrial===1){
+        const emailPayload = {
+            UserName: req.body.data.UserName || "Customer",
+            StartDate: req.body.data.StartDate,
+            EndDate: req.body.data.EndDate,
+            PackageName: PackageName,
+            SubscriptionStatus: req.body.data.SubscriptionStatus,
+            EmailID: EmailID,
+            Update: Update
+
+        };
+          
+        req.body = emailPayload;
+        await SubscriptionTrailEmail(req, res, next);
+    }
 
         res.send({ success: true, message: "Subscription created successfully", SubscriptionID });
     } catch (error) {
         res.status(500).send({ success: false, message: error.message });
     }
 }
+async function SubscriptionTrailEmail(req, res, next) {
+  try {
+    req.body.tableName = "EmailContent";
+
+      req.body.filters = { Type: "HM_FreeSubscription" };
+
+    var emailContentData = await CommonReadCall(req, res, next);
+    if (!emailContentData || emailContentData.length === 0) {
+      return res
+        .status(404)
+        .send({ success: false, message: "Email content not found" });
+    }
+
+    var emailContent = emailContentData[0];
+
+    const from = emailContent.FormEmailId;
+    const fromName = emailContent.FormName;
+
+    const to = [req.body.EmailID];
+    const toName = req.body.UserName;
+    let subject = emailContent.Subject;
+
+        subject = subject.replaceAll(
+    "<Message>",
+    req.body.Update ? "Upgraded" : "Activated"
+);
+
+  
+
+    let attachments = [];
+
+
+    // Ensure replacements are applied
+    let body = emailContent.Body;
+
+    body = body
+        .replaceAll("<UserName>", req.body.UserName)
+        .replaceAll("<StartDate>", formatDate(req.body.StartDate))
+        .replaceAll("<EndDate>", formatDate(req.body.EndDate))
+        .replaceAll("<PackageName>", req.body.PackageName)
+        .replaceAll("<SubscriptionStatus>", req.body.SubscriptionStatus)
+    const CC = emailContent.CCEmailId ? emailContent.CCEmailId.split(",") : [];
+    const replyTo = emailContent.ReplyToEmailId;
+
+    await CommonSendEmail(req, from, fromName, to, toName, subject, body, CC, replyTo, attachments);
+  }
+  catch (error) {
+    return res.status(500).send({ success: false, message: "Internal server error" });
+  }
+}
 
 async function putSubscription(req, res, next) {
     try {
         req.body.tableName = "Subscription";
+        var PackageName = req.body.data.PackageName;
+        var EmailID = req.body.data.EmailID;
+        var Update = req.body.data.Update;
+
+
+        delete req.body.data.PackageName;
+        delete req.body.data.EmailID;
+        delete req.body.data.Update;
+
         await CommonUpdateCall(req, res, next);
+
+    
+
+        if(req.body.data.IsTrial===1){
+          const emailPayload = {
+            UserName: req.body.data.UserName || "Customer",
+            StartDate: req.body.data.StartDate,
+            EndDate: req.body.data.EndDate,
+            PackageName: PackageName,
+            SubscriptionStatus: req.body.data.SubscriptionStatus,
+            EmailID: EmailID,
+            Update: Update
+        };
+          
+        req.body = emailPayload;
+        await SubscriptionTrailEmail(req, res, next);
+    }
+
+
 
         res.send({ success: true, message: "Subscription updated successfully" });
 
