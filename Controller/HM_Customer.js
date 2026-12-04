@@ -59,6 +59,9 @@ async function getHM_Customer(req, res, next) {
     if (req.query.BranchName)
       req.body.filters.BranchName = normalizeToArray(req.query.BranchName);
 
+     if (req.query.PaymentType)
+      req.body.filters.PaymentType = normalizeToArray(req.query.PaymentType);
+
     if (req.query.MemberID)
       req.body.filters.MemberID = normalizeToArray(
         req.query.MemberID.split(","),
@@ -137,6 +140,11 @@ async function getHM_Customer(req, res, next) {
       if (req.body.filters.BranchName) {
         const list = req.body.filters.BranchName.map((v) => `'${v}'`).join(",");
         whereClauses.push(`B.BranchName IN (${list})`);
+      }
+
+       if (req.body.filters.PaymentType) {
+        const list = req.body.filters.PaymentType.map((v) => `'${v}'`).join(",");
+        whereClauses.push(`B.PaymentType IN (${list})`);
       }
 
       if (req.body.filters.MemberID) {
