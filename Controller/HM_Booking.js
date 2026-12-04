@@ -1152,39 +1152,41 @@ async function HM_GetCurrentMonthBarChart(req, res, next) {
 
         const bookingData = await CommonReadWithFilters(req, res, next);
 
-        var results = [];
+  var results = [];
 
-        var StartDate = new Date(req.query.StartDate);
-        var year = StartDate.getFullYear();
-        var month = StartDate.getMonth() + 1;
-        var totalDays = new Date(year, month, 0).getDate();
+var StartDate = new Date(req.query.StartDate);
+var EndDate = new Date(req.query.EndDate);
 
-        for (let i = 0; i < totalDays; i++) {
+// Reset time
+StartDate.setHours(0, 0, 0, 0);
+EndDate.setHours(0, 0, 0, 0);
 
-            var day = (i + 1).toString().padStart(2, "0");
-            var monthFormatted = month.toString().padStart(2, "0");
+for (
+    let currentDate = new Date(StartDate);
+    currentDate <= EndDate;
+    currentDate.setDate(currentDate.getDate() + 1)
+) {
+    var day = currentDate.getDate().toString().padStart(2, "0");
+    var monthFormatted = (currentDate.getMonth() + 1).toString().padStart(2, "0");
+    var year = currentDate.getFullYear();
 
-            // DD/MM/YYYY format
-            var formattedDate = `${day}/${monthFormatted}/${year}`;
+    var formattedDate = `${day}/${monthFormatted}/${year}`;
 
-            var currentDate = new Date(year, month - 1, i + 1);
+    var count = bookingData.filter((book) => {
+        var bookDate = new Date(book.BookingDate);
 
-            var count = bookingData.filter((book) => {
-                var bookDate = new Date(book.BookingDate);
+        return (
+            bookDate.getFullYear() === currentDate.getFullYear() &&
+            bookDate.getMonth() === currentDate.getMonth() &&
+            bookDate.getDate() === currentDate.getDate()
+        );
+    }).length;
 
-                return (
-                    bookDate.getFullYear() === currentDate.getFullYear() &&
-                    bookDate.getMonth() === currentDate.getMonth() &&
-                    bookDate.getDate() === currentDate.getDate()
-                );
-            }).length;
-
-            results.push({
-                Date: formattedDate,
-                Count: count
-            });
-        }
-
+    results.push({
+        Date: formattedDate,
+        Count: count
+    });
+}
         res.send({
             success: true,
             results
