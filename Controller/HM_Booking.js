@@ -1135,48 +1135,68 @@ async function documentUploadEmail(req, res, next) {
 }
 
 async function HM_GetCurrentMonthBarChart(req, res, next) {
-  try {
-    req.body.filters = {};
-    req.body.tableName = "HM_Booking";
-    if (req.query.StartDate && req.query.EndDate) {
-      req.body.filters.BookingDate = [req.query.StartDate, req.query.EndDate];
-    }
-    if (req.query.BranchCode)
-      req.body.filters.BranchCode = req.query.BranchCode.split(",");
-    const bookingData = await CommonReadWithFilters(req, res, next);
-    var results = [];
-    var StartDate = new Date(req.query.StartDate);
-    var year = StartDate.getFullYear();
-    var month = StartDate.getMonth() + 1;
-    var totalDays = new Date(year, month, 0).getDate();
+    try {
+        req.body.filters = {};
+        req.body.tableName = "HM_Booking";
 
-    for (let i = 0; i < totalDays; i++) {
-      var date = `${year}-${month.toString().padStart(2, "0")}-${(i + 1).toString().padStart(2, "0")}`;
+        if (req.query.StartDate && req.query.EndDate) {
+            req.body.filters.BookingDate = [
+                req.query.StartDate,
+                req.query.EndDate
+            ];
+        }
 
-      var currentDate = new Date(date);
-      // Count the number of rows where QuotationDate matches the current date
-      var count = bookingData.filter((book) => {
-        var bookDate = new Date(book.BookingDate);
-        return (
-          bookDate.getFullYear() === currentDate.getFullYear() &&
-          bookDate.getMonth() === currentDate.getMonth() &&
-          bookDate.getDate() === currentDate.getDate()
-        );
-      }).length;
-      results.push({
-        Date: i + 1,
-        Count: count,
-      });
+        if (req.query.BranchCode) {
+            req.body.filters.BranchCode = req.query.BranchCode.split(",");
+        }
+
+        const bookingData = await CommonReadWithFilters(req, res, next);
+
+        var results = [];
+
+        var StartDate = new Date(req.query.StartDate);
+        var year = StartDate.getFullYear();
+        var month = StartDate.getMonth() + 1;
+        var totalDays = new Date(year, month, 0).getDate();
+
+        for (let i = 0; i < totalDays; i++) {
+
+            var day = (i + 1).toString().padStart(2, "0");
+            var monthFormatted = month.toString().padStart(2, "0");
+
+            // DD/MM/YYYY format
+            var formattedDate = `${day}/${monthFormatted}/${year}`;
+
+            var currentDate = new Date(year, month - 1, i + 1);
+
+            var count = bookingData.filter((book) => {
+                var bookDate = new Date(book.BookingDate);
+
+                return (
+                    bookDate.getFullYear() === currentDate.getFullYear() &&
+                    bookDate.getMonth() === currentDate.getMonth() &&
+                    bookDate.getDate() === currentDate.getDate()
+                );
+            }).length;
+
+            results.push({
+                Date: formattedDate,
+                Count: count
+            });
+        }
+
+        res.send({
+            success: true,
+            results
+        });
+
+    } catch (error) {
+        console.error("HM_GetCurrentMonthBarChart Error:", error);
+
+        res.status(500).json({
+            error: "Technical error please connect to administrator"
+        });
     }
-    res.send({
-      success: true,
-      results,
-    });
-  } catch (error) {
-    res.status(500).json({
-      error: "Technical error please connect to administrator",
-    });
-  }
 }
 
 async function HM_GetCurrentYearStatusBarChart(req, res, next) {
