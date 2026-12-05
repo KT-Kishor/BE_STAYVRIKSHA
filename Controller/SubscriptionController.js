@@ -93,6 +93,75 @@ async function getSubscription(req, res, next) {
     }
 }
 
+const ALLOWED_PACKAGES = new Set([
+    "Package1", "Package2", "Package3", "Package4", "Package5",
+    "Package6", "Package7", "Package8", "Package9", "Package10"
+]);
+
+async function getSubscriptionBookNow(req, res, next) {
+    try {
+        const emailId = req.query.EmailID;
+
+        if (!emailId) {
+            return res.status(400).send({
+                success: false,
+                message: "EmailID is required"
+            });
+        }
+
+        // 1. Get user's subscription package
+        req.body.tableName = "HM_Login";
+        req.body.filters = { EmailID: emailId };
+
+        const userResult = await CommonReadWithFilters(req, res, next);
+        const userRecord = Array.isArray(userResult)
+            ? userResult[0]
+            : userResult;
+
+        const packageCol = userRecord?.Subscription_Role;
+
+        if (!packageCol || !ALLOWED_PACKAGES.has(packageCol)) {
+            return res.status(404).send({
+                success: false,
+                message: "Valid Subscription_Role package not found for user"
+            });
+        }
+
+        // 2. Fetch only Manage Booking application
+        req.body.tableName = "Package_Feature_Comparison";
+        req.body.filters = {
+            Application: "Manage Booking"
+        };
+
+        const featuresResult = await CommonReadWithFilters(req, res, next);
+
+        const rows = Array.isArray(featuresResult)
+            ? featuresResult
+            : [];
+
+        // 3. Check package access
+        const feature = rows.find(
+            row => row.Application === "Manage Booking"
+        );
+
+        const isManageBookingEnabled =
+            Number(feature?.[packageCol]) === 1;
+
+        // 4. Return boolean
+        return res.send({
+            success: true,
+            package: packageCol,
+            BookNowvisible: isManageBookingEnabled
+        });
+
+    } catch (error) {
+        return res.status(500).send({
+            success: false,
+            message: error.message
+        });
+    }
+}
+
 async function postSubscription(req, res, next) {
     try {
         req.body.tableName = "Subscription";
@@ -460,5 +529,6 @@ exports.Subscription = {
     postSubscriptionPayment,
     putSubscriptionPayment,
     deleteSubscriptionPayment,
-    getPackage_Feature_Comparison
+    getPackage_Feature_Comparison,
+    getSubscriptionBookNow
 };

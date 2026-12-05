@@ -77,6 +77,8 @@ app.post("/verify-payment", authenticate, Razorpay.verifyPayment);
 
 //Subscription Services
 app.get("/Subscription", authenticate, Subscription.getSubscription);
+app.get("/HM_SubscriptionBookNow", authenticate, Subscription.getSubscriptionBookNow);
+
 app.post("/Subscription", authenticate, Subscription.postSubscription);
 app.put("/Subscription", authenticate, Subscription.putSubscription);
 app.delete("/Subscription", authenticate, Subscription.deleteSubscription);
@@ -104,6 +106,7 @@ app.get("/getBranchHotelData", authenticate, HM_Customer.getBranchHotelData);
 app.get("/HM_Member", authenticate, HM_Customer.getHM_Members);
 
 app.get("/HM_Booking", authenticate, HM_Booking.getHM_Booking);
+
 app.get("/HM_BookingHistory", authenticate, HM_Booking.getHM_BookingHistory);
 app.post("/HM_Health", authenticate, HM_Booking.postHM_Health);
 app.post("/HM_Travel", authenticate, HM_Booking.postHM_Travel);
