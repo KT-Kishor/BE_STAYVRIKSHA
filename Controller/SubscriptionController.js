@@ -170,11 +170,18 @@ async function postSubscription(req, res, next) {
         var PackageName = req.body.data.PackageName;
         var EmailID = req.body.data.EmailID;
         var Update = req.body.data.Update;
+        var LoginRole = req.body.data.LoginRole;
+        var UserID = req.body.data.UserID;
+
+
+
 
 
         delete req.body.data.PackageName;
         delete req.body.data.EmailID;
         delete req.body.data.Update;
+        delete req.body.data.LoginRole;
+
 
 
 
@@ -195,6 +202,13 @@ async function postSubscription(req, res, next) {
         req.body = emailPayload;
         await SubscriptionTrailEmail(req, res, next);
     }
+        req.body.tableName = "HM_Login";
+
+        req.body.filters = { UserID: UserID };
+
+        req.body.data = { Subscription_Role: LoginRole };
+
+        await CommonUpdateCall(req, res, next);
 
         res.send({ success: true, message: "Subscription created successfully", SubscriptionID });
     } catch (error) {
@@ -258,11 +272,15 @@ async function putSubscription(req, res, next) {
         var PackageName = req.body.data.PackageName;
         var EmailID = req.body.data.EmailID;
         var Update = req.body.data.Update;
+        var LoginRole = req.body.data.LoginRole;
+        var UserID = req.body.data.UserID;
+
 
 
         delete req.body.data.PackageName;
         delete req.body.data.EmailID;
         delete req.body.data.Update;
+        delete req.body.data.LoginRole;
 
         await CommonUpdateCall(req, res, next);
 
@@ -282,7 +300,13 @@ async function putSubscription(req, res, next) {
         req.body = emailPayload;
         await SubscriptionTrailEmail(req, res, next);
     }
+         req.body.tableName = "HM_Login";
+ 
+        req.body.filters = { UserID: UserID };
 
+        req.body.data = { Subscription_Role: LoginRole };
+
+        await CommonUpdateCall(req, res, next);
 
 
         res.send({ success: true, message: "Subscription updated successfully" });
