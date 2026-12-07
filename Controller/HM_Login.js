@@ -1034,6 +1034,8 @@ async function HM_LoginReadCall(req, res, next) {
       City: user.City,
       DateOfBirth: user.DateOfBirth,
       Status: user.Status,
+      GSTIN:user.GSTIN,
+      CompanyName:user.CompanyName,
       AdminComment: user.AdminComment,
       Documents: documentMap.get(user.UserID) || []
     }));
