@@ -260,7 +260,6 @@ async function putHM_Booking(req, res, next) {
     const smessage=data.Message
     const sTextmessage=data.Textmessage
     const sGSTStatus=data.GSTStatus
-    const sVendorEmail=data.VendorEmail        
 
 
 
@@ -305,8 +304,7 @@ async function putHM_Booking(req, res, next) {
       PropertyMobileNo: propertyMobileNo || "",
       PropertyEmail: propertyEmail || "",
       PropertyType : data.PropertyType,
-      Currency:data.Currency  || "",
-      VendorEmail:sVendorEmail
+      Currency:data.Currency  || ""
     };
      
     if(smessage && data.CustomerGSTIN){
@@ -449,7 +447,8 @@ async function BookingConfirmEmail(req, res, next, pdfAttachment) {
       .replaceAll("<EncodedMemberID>", encodedMemberID)
       .replaceAll("<EncodedCustomerID>", encodedCustomerID);
 
-    const CC = emailContent.CCEmailId ? emailContent.CCEmailId.split(",") : [];
+     const CC = [req.body.propertyEmail];
+;
     const replyTo = emailContent.ReplyToEmailId;
 
     await CommonSendEmail(req, from, fromName, to, toName, subject, body, CC, replyTo, attachments);
@@ -518,7 +517,7 @@ async function BookingRejectEmail(req, res, next,pdfAttachment) {
       .replaceAll("<encodedBookingID>", encodedBookingID);
 
 
-    const CC = emailContent.CCEmailId ? emailContent.CCEmailId.split(",") : [];
+    const CC = [req.body.propertyEmail];
     const replyTo = emailContent.ReplyToEmailId;
 
     await CommonSendEmail(req, from, fromName, to, toName, subject, body, CC, replyTo,attachments);
