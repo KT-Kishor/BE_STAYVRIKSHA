@@ -260,6 +260,9 @@ async function putHM_Booking(req, res, next) {
     const smessage=data.Message
     const sTextmessage=data.Textmessage
     const sGSTStatus=data.GSTStatus
+    const sVendorEmail=data.VendorEmail        
+
+
 
 
 
@@ -277,6 +280,8 @@ async function putHM_Booking(req, res, next) {
     delete data.Message;
     delete data.Textmessage;
     delete data.GSTStatus;
+    delete data.VendorEmail;
+
 
 
 
@@ -300,7 +305,8 @@ async function putHM_Booking(req, res, next) {
       PropertyMobileNo: propertyMobileNo || "",
       PropertyEmail: propertyEmail || "",
       PropertyType : data.PropertyType,
-      Currency:data.Currency  || ""
+      Currency:data.Currency  || "",
+      VendorEmail:sVendorEmail
     };
      
     if(smessage && data.CustomerGSTIN){

@@ -256,6 +256,8 @@ async function SubscriptionTrailEmail(req, res, next) {
         .replaceAll("<EndDate>", formatDate(req.body.EndDate))
         .replaceAll("<PackageName>", req.body.PackageName)
         .replaceAll("<SubscriptionStatus>", req.body.SubscriptionStatus)
+        .replaceAll("<EmailID>", req.body.EmailID)
+
     const CC = emailContent.CCEmailId ? emailContent.CCEmailId.split(",") : [];
     const replyTo = emailContent.ReplyToEmailId;
 
