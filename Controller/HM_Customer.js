@@ -404,7 +404,6 @@ async function postHM_Customer(req, res, next) {
     const propertyMobileNo = `${req.body.data[0].PropertySTD || ""} ${req.body.data[0].PropertyMobileNo || ""}`;
     const propertyEmail = req.body.data[0].PropertyEmail
     const sLoginName = req.body.data[0].LoginName || "";
-    const sVendorEmail = req.body.data[0].VendorEmail || "";
 
 
     const memberID = req.body.data?.[0]?.Booking?.[0]?.MemberID || "";
@@ -413,7 +412,6 @@ async function postHM_Customer(req, res, next) {
     delete req.body.data[0].PropertyMobileNo;
     delete req.body.data[0].PropertyEmail;
     delete req.body.data[0].LoginName;
-    delete req.body.data[0].VendorEmail;
 
 
     req.body.tableName = "HM_Customer";
@@ -673,8 +671,7 @@ async function postHM_Customer(req, res, next) {
         PropertyMobileNo: propertyMobileNo || "",
         PropertyEmail: propertyEmail || "",
         PropertyType: data.PropertyType,
-        Currency: data.Currency,
-        VendorEmail:sVendorEmail
+        Currency: data.Currency
       };
 
       await BookingSubmitEmail(req, res, next, pdfAttachment);
@@ -1216,7 +1213,7 @@ async function BookingSubmitEmail(req, res, next, pdfAttachment) {
       .replaceAll("<EncodedMemberID>", encodedMemberID)
       .replaceAll("<EncodedCustomerID>", encodedCustomerID);
 
-    const CC = [req.body.VendorEmail];
+    const CC = [req.body.PropertyEmail];
     const replyTo = emailContent.ReplyToEmailId;
 
     await CommonSendEmail(req, from, fromName, to, toName, subject, body, CC, replyTo, attachments);

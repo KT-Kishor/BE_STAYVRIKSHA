@@ -447,7 +447,7 @@ async function BookingConfirmEmail(req, res, next, pdfAttachment) {
       .replaceAll("<EncodedMemberID>", encodedMemberID)
       .replaceAll("<EncodedCustomerID>", encodedCustomerID);
 
-     const CC = [req.body.propertyEmail];
+     const CC = [req.body.PropertyEmail];
 ;
     const replyTo = emailContent.ReplyToEmailId;
 
@@ -517,7 +517,7 @@ async function BookingRejectEmail(req, res, next,pdfAttachment) {
       .replaceAll("<encodedBookingID>", encodedBookingID);
 
 
-    const CC = [req.body.propertyEmail];
+    const CC = [req.body.PropertyEmail];
     const replyTo = emailContent.ReplyToEmailId;
 
     await CommonSendEmail(req, from, fromName, to, toName, subject, body, CC, replyTo,attachments);
