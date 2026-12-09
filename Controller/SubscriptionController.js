@@ -341,6 +341,9 @@ async function getSubscriptionPayment(req, res, next) {
         if (req.query.PaymentID) req.body.filters.PaymentID = req.query.PaymentID;
         if (req.query.SubscriptionID) req.body.filters.SubscriptionID = req.query.SubscriptionID;
         if (req.query.PaymentStatus) req.body.filters.PaymentStatus = req.query.PaymentStatus;
+          if (req.query.StartDate && req.query.EndDate) {
+        req.body.filters.PaymentDate = [req.query.StartDate, req.query.EndDate];
+           }
 
         const data = await CommonReadWithFilters(req, res, next);
 
@@ -349,6 +352,8 @@ async function getSubscriptionPayment(req, res, next) {
         res.status(500).send({ success: false, message: error.message });
     }
 }
+
+
 
 async function postSubscriptionPayment(req, res, next) {
     try {

@@ -1054,7 +1054,7 @@ for (const sMemberID of aMemberIDs) {
             Status: Status || "",
            }
            if(PreviousRoomNo){
-            req.body.data.Comment=`Room No Change From ${RoomNo} to ${PreviousRoomNo}`
+            req.body.data.Comment=`Room No Change From  ${PreviousRoomNo} to ${RoomNo}`
            }else{
             req.body.data.Comment=`Room No ${RoomNo} is Assigned`
            }
