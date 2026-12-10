@@ -6,7 +6,8 @@ const {
     CommonDeleteCall,
     CommonReadWithFilters,
     CommonReadCall,
-    CommonSendEmail
+    CommonSendEmail,
+    CommounMultipalUpdate
 } = require("./CommonController");
 
 
@@ -584,6 +585,79 @@ async function getPackageComparison(req, res, next) {
     }
 }
 
+
+
+
+async function PutPackageComparison(req, res, next) {
+    try {
+        const { Package, data: aData } = req.body;
+
+        // Validate package column
+        if (!/^Package([1-9]|10)$/.test(Package || "")) {
+            return res.status(400).send({
+                success: false,
+                message: "Please provide a valid Package (Package1 to Package10)"
+            });
+        }
+
+        // Validate data array
+        if (!Array.isArray(aData) || aData.length === 0) {
+            return res.status(400).send({
+                success: false,
+                message: "Please provide FeatureID and Value records"
+            });
+        }
+
+        // Validate all records
+        for (const item of aData) {
+
+            if (!item.FeatureID) {
+                return res.status(400).send({
+                    success: false,
+                    message: "FeatureID is required"
+                });
+            }
+
+            if (![0, 1].includes(Number(item.Value))) {
+                return res.status(400).send({
+                    success: false,
+                    message: "Value must be 0 or 1"
+                });
+            }
+        }
+
+        // Prepare multiple update records
+        req.body.tableName = "Package_Feature_Comparison";
+
+        req.body.data = aData.map(item => ({
+            data: {
+                [Package]: Number(item.Value)
+            },
+            filters: {
+                FeatureID: item.FeatureID
+            }
+        }));
+
+        // Call existing common multiple update
+        const result = await CommounMultipalUpdate(req, res, next);
+
+        return res.status(200).send({
+            success: true,
+            message: `${Package} updated successfully`,
+            data: result.results
+        });
+
+    } catch (error) {
+        return res.status(error.status || 500).send({
+            success: false,
+            message: error.message || "Technical error"
+        });
+    }
+}
+
+
+
+
 exports.Subscription = {
     getSubscription,
     postSubscription,
@@ -599,5 +673,6 @@ exports.Subscription = {
     deleteSubscriptionPayment,
     getPackage_Feature_Comparison,
     getPackageComparison,
+    PutPackageComparison,
     getSubscriptionBookNow
 };
