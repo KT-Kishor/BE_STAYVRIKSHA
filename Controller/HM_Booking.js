@@ -742,6 +742,8 @@ async function HM_CustomerReadCall(req, res, next) {
 
 
         // 3. Get Vendor Subscription Role
+         var complaintDetails;
+        if(!req.query.BranchCode.includes(",")){
         req.body.filters = {};
         req.body.tableName = "HM_Login";
 
@@ -768,9 +770,10 @@ async function HM_CustomerReadCall(req, res, next) {
 
 
         // 5. Get Selected Package Complaint Permission
-        const complaintDetails = packageName && featureData.length
+         complaintDetails = packageName && featureData.length
             ? Number(featureData[0][packageName]) === 1
             : false;
+      }
 
 
         // 6. Customer Mapping
@@ -788,7 +791,7 @@ async function HM_CustomerReadCall(req, res, next) {
             CustomerName: customerMap[String(book.BookingID)] || null,
             EndDate: book.EndDate,
             BranchCode: book.BranchCode,
-            RaiseComplaint: complaintDetails
+            RaiseComplaint: complaintDetails || ""
         }));
 
 
@@ -804,6 +807,47 @@ async function HM_CustomerReadCall(req, res, next) {
             success: false,
             message:
                 error?.message || "Technical error, please contact the administrator"
+        });
+    }
+}
+
+async function getHM_RaiseComplaint(req, res, next) {
+    try {
+        req.body.filters = {};
+        req.body.tableName = "HM_Login";
+
+        if (req.body.BranchCode) {
+            req.body.filters.BranchCode = req.body.BranchCode;
+        }
+
+        req.body.filters.Status = "Active";
+        req.body.filters.Type = "Vendor";
+
+        const commentData = await CommonReadWithFilters(req, res, next);
+
+        req.body.tableName = "Package_Feature_Comparison";
+        req.body.filters = {};
+        req.body.filters.Application = "Complain Details";
+
+        const featureData = await CommonReadWithFilters(req, res, next);
+
+            const packageName = commentData[0].Subscription_Role;
+
+        const complaintDetails = featureData.map(feature =>
+    Number(feature[packageName]) === 1 ? true : false
+);
+
+          
+
+        res.send({
+            success: true,
+            RaiseComplaint: complaintDetails[0]
+        });
+
+    } catch (error) {
+        res.status(500).send({
+            success: false,
+            message: error.message || "Technical error, please contact the administrator"
         });
     }
 }
@@ -1596,5 +1640,6 @@ exports.HM_Booking = {
   Documentcheck,
   getHM_BookingHistory,
   postHM_Health,
+  getHM_RaiseComplaint,
   postHM_Travel
 };

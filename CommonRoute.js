@@ -126,6 +126,8 @@ app.get("/CustomerAndPayment", authenticate, HM_Booking.CustomerAndPayment);
 app.get("/BookingBedTypeRoomReadCall", authenticate, HM_Booking.BookingBedTypeRoomReadCall);
 app.get("/HM_RoomsReadCall", authenticate, HM_Booking.HM_RoomsReadCall);
 app.get("/HM_CustomerReadCall", authenticate, HM_Booking.HM_CustomerReadCall);
+app.get("/HM_Raisecomplaint", authenticate, HM_Booking.getHM_RaiseComplaint);
+
 app.get("/HM_BookingCustomerReadCall", authenticate, HM_Booking.HM_BookingCustomerReadCall);
 app.put("/HM_BookingDeposit", authenticate, HM_Booking.putHM_Bookingdeposit);
 app.get("/HM_GetCurrentMonthBarChart", authenticate, HM_Booking.HM_GetCurrentMonthBarChart);
