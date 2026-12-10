@@ -715,50 +715,97 @@ async function HM_RoomsReadCall(req, res, next) {
 }
 
 async function HM_CustomerReadCall(req, res, next) {
-  try {
-    req.body.filters = {};
-    if (req.query.BranchCode) {
-      req.body.filters.BranchCode = req.query.BranchCode.split(",");
+    try {
+        // 1. Get Booking Data
+        req.body.filters = {};
+
+        if (req.query.BranchCode) {
+            req.body.filters.BranchCode = req.query.BranchCode.split(",");
+        }
+        if (req.query.Status) req.body.filters.Status = req.query.Status;
+        if (req.query.BookingID) req.body.filters.BookingID = req.query.BookingID;
+        if (req.query.RoomNo) req.body.filters.RoomNo = req.query.RoomNo;
+        if (req.query.UserID) req.body.filters.UserID = req.query.UserID;
+
+        req.body.tableName = "HM_Booking";
+
+        const HM_Booking = await CommonReadWithFilters(req, res, next);
+        const bookingData = HM_Booking?.value || HM_Booking || [];
+
+
+        // 2. Get Customer Data
+        req.body.filters = {};
+        req.body.tableName = "HM_Customer";
+
+        const HM_Customer = await CommonReadWithFilters(req, res, next);
+        const customerData = HM_Customer?.value || HM_Customer || [];
+
+
+        // 3. Get Vendor Subscription Role
+        req.body.filters = {};
+        req.body.tableName = "HM_Login";
+
+        if (req.query.BranchCode) {
+            req.body.filters.BranchCode = req.query.BranchCode.split(",");
+        }
+
+        req.body.filters.Status = "Active";
+        req.body.filters.Type = "Vendor";
+
+        const HM_Login = await CommonReadWithFilters(req, res, next);
+        const loginData = HM_Login?.value || HM_Login || [];
+
+        const packageName = loginData[0]?.Subscription_Role;
+
+
+        // 4. Get Package Feature Comparison
+        req.body.filters = {};
+        req.body.tableName = "Package_Feature_Comparison";
+
+        req.body.filters.Application = "Complain Details";
+
+        const featureData = await CommonReadWithFilters(req, res, next);
+
+
+        // 5. Get Selected Package Complaint Permission
+        const complaintDetails = packageName && featureData.length
+            ? Number(featureData[0][packageName]) === 1
+            : false;
+
+
+        // 6. Customer Mapping
+        const customerMap = {};
+
+        customerData.forEach((cust) => {
+            customerMap[String(cust.BookingID)] = cust.CustomerName;
+        });
+
+
+        // 7. Final Booking Data
+        const commentData = bookingData.map((book) => ({
+            Status: book.Status,
+            BookingID: book.BookingID,
+            CustomerName: customerMap[String(book.BookingID)] || null,
+            EndDate: book.EndDate,
+            BranchCode: book.BranchCode,
+            RaiseComplaint: complaintDetails
+        }));
+
+
+        res.send({
+            success: true,
+            commentData
+        });
+
+    } catch (error) {
+        console.error("HM_CustomerReadCall Error:", error);
+
+        res.status(500).send({
+            success: false,
+            message:
+                error?.message || "Technical error, please contact the administrator"
+        });
     }
-    if (req.query.Status) req.body.filters.Status = req.query.Status;
-    if (req.query.BookingID) req.body.filters.BookingID = req.query.BookingID;
-    if (req.query.RoomNo) req.body.filters.RoomNo = req.query.RoomNo;
-    if (req.query.UserID) req.body.filters.UserID = req.query.UserID;
-
-    req.body.tableName = "HM_Booking";
-    const HM_Booking = await CommonReadWithFilters(req, res, next);
-    const bookingData = HM_Booking?.value || HM_Booking || [];
-
-    req.body.filters = {};
-    req.body.tableName = "HM_Customer";
-
-    const HM_Customer = await CommonReadWithFilters(req, res, next);
-    const customerData = HM_Customer?.value || HM_Customer || [];
-
-    const customerMap = {};
-    customerData.forEach((cust) => {
-      customerMap[String(cust.BookingID)] = cust.CustomerName;
-    });
-
-    const commentData = bookingData.map((book) => ({
-      Status: book.Status,
-      BookingID: book.BookingID,
-      CustomerName: customerMap[String(book.BookingID)] || null,
-      EndDate : book.EndDate,
-      BranchCode:book.BranchCode
-    }));
-
-    res.send({
-      success: true,
-      commentData,
-    });
-  } catch (error) {
-    res.status(500).send({
-      success: false,
-      message:
-        error?.message || "Technical error, please contact the administrator",
-    });
-  }
 }
 
 async function Documentcheck(req, res, next) {
