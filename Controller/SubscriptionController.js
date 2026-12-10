@@ -546,6 +546,43 @@ async function getPackage_Feature_Comparison(req, res, next) {
         res.status(500).send({ success: false, message: error.message });
     }
 }
+async function getPackageComparison(req, res, next) {
+    try {
+        req.body.tableName = "Package_Feature_Comparison";
+        req.body.filters = {};
+
+        const sPackage = req.query.Package;
+
+        // Validate package column
+        if (!/^Package([1-9]|10)$/.test(sPackage || "")) {
+            return res.status(400).send({
+                success: false,
+                message: "Please provide a valid Package (Package1 to Package10)"
+            });
+        }
+
+        const data = await CommonReadWithFilters(req, res, next);
+
+        // Return Application and requested Package column only
+        const result = (data || [])
+            .map(item => ({
+                Application: item.Application,
+                FeatureID : item.FeatureID,
+                [sPackage]: item[sPackage]
+            }));
+
+        res.send({
+            success: true,
+            data: result
+        });
+
+    } catch (error) {
+        res.status(500).send({
+            success: false,
+            message: error.message
+        });
+    }
+}
 
 exports.Subscription = {
     getSubscription,
@@ -561,5 +598,6 @@ exports.Subscription = {
     putSubscriptionPayment,
     deleteSubscriptionPayment,
     getPackage_Feature_Comparison,
+    getPackageComparison,
     getSubscriptionBookNow
 };

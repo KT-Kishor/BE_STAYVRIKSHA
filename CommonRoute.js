@@ -91,6 +91,8 @@ app.post("/Package", authenticate, Subscription.postPackage);
 app.put("/Package", authenticate, Subscription.putPackage);
 app.delete("/Package", authenticate, Subscription.deletePackage);
 app.get("/Package_Feature_Comparison", authenticate, Subscription.getPackage_Feature_Comparison);
+app.get("/PackageComparison", authenticate, Subscription.getPackageComparison);
+
 
 app.get("/HM_Customer", authenticate, HM_Customer.getHM_Customer);
 
