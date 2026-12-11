@@ -770,7 +770,7 @@ async function HM_CustomerReadCall(req, res, next) {
 
 
         // 5. Get Selected Package Complaint Permission
-         complaintDetails = packageName && featureData.length
+         complaintDetails = packageName 
             ? Number(featureData[0][packageName]) === 1
             : false;
       }
