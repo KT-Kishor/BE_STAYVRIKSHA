@@ -816,8 +816,8 @@ async function getHM_RaiseComplaint(req, res, next) {
         req.body.filters = {};
         req.body.tableName = "HM_Login";
 
-        if (req.body.BranchCode) {
-            req.body.filters.BranchCode = req.body.BranchCode;
+        if (req.query.BranchCode) {
+            req.body.filters.BranchCode = req.query.BranchCode;
         }
 
         req.body.filters.Status = "Active";
