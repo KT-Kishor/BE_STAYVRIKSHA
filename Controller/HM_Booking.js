@@ -742,7 +742,7 @@ async function HM_CustomerReadCall(req, res, next) {
 
 
         // 3. Get Vendor Subscription Role
-         var complaintDetails;
+         var complaintDetails="";
         if(!req.query.BranchCode.includes(",")){
         req.body.filters = {};
         req.body.tableName = "HM_Login";
@@ -791,7 +791,7 @@ async function HM_CustomerReadCall(req, res, next) {
             CustomerName: customerMap[String(book.BookingID)] || null,
             EndDate: book.EndDate,
             BranchCode: book.BranchCode,
-            RaiseComplaint: complaintDetails || ""
+            RaiseComplaint: complaintDetails 
         }));
 
 
