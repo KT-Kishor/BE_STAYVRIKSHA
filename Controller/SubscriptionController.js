@@ -255,9 +255,8 @@ async function SubscriptionTrailEmail(req, res, next) {
         .replaceAll("<StartDate>", formatDate(req.body.StartDate))
         .replaceAll("<EndDate>", formatDate(req.body.EndDate))
         .replaceAll("<TrialDays>", req.body.TrialDays)
-
+        .replaceAll("<Message>", req.body.Message)
         .replaceAll("<PackageName>", req.body.PackageName)
-        
         .replaceAll("<SubscriptionStatus>", req.body.SubscriptionStatus)
         .replaceAll("<EmailID>", req.body.EmailID)
         .replaceAll("<mobileNo>", req.body.mobileNo)
