@@ -173,18 +173,16 @@ async function postSubscription(req, res, next) {
         var Update = req.body.data.Update;
         var LoginRole = req.body.data.LoginRole;
         var UserID = req.body.data.UserID;
-
-
-
+        var mobileNo = req.body.data.mobileNo;
+        var TrialDays = req.body.data.TrialDays;
 
 
         delete req.body.data.PackageName;
         delete req.body.data.EmailID;
         delete req.body.data.Update;
         delete req.body.data.LoginRole;
-
-
-
+        delete req.body.data.mobileNo;
+        delete req.body.data.TrialDays;
 
         await CommonCreateCall(req, res, next);
 
@@ -196,8 +194,9 @@ async function postSubscription(req, res, next) {
             PackageName: PackageName,
             SubscriptionStatus: req.body.data.SubscriptionStatus,
             EmailID: EmailID,
-            Update: Update
-
+            Update: Update,
+            mobileNo:mobileNo,
+            TrialDays:TrialDays
         };
           
         req.body = emailPayload;
@@ -255,9 +254,14 @@ async function SubscriptionTrailEmail(req, res, next) {
         .replaceAll("<UserName>", req.body.UserName)
         .replaceAll("<StartDate>", formatDate(req.body.StartDate))
         .replaceAll("<EndDate>", formatDate(req.body.EndDate))
+        .replaceAll("<TrialDays>", req.body.TrialDays)
+
         .replaceAll("<PackageName>", req.body.PackageName)
+        
         .replaceAll("<SubscriptionStatus>", req.body.SubscriptionStatus)
         .replaceAll("<EmailID>", req.body.EmailID)
+        .replaceAll("<mobileNo>", req.body.mobileNo)
+
 
     const CC = emailContent.CCEmailId ? emailContent.CCEmailId.split(",") : [];
     const replyTo = emailContent.ReplyToEmailId;
@@ -277,17 +281,18 @@ async function putSubscription(req, res, next) {
         var Update = req.body.data.Update;
         var LoginRole = req.body.data.LoginRole;
         var UserID = req.body.data.UserID;
-
+        var mobileNo = req.body.data.mobileNo;
+        var TrialDays = req.body.data.TrialDays;
 
 
         delete req.body.data.PackageName;
         delete req.body.data.EmailID;
         delete req.body.data.Update;
         delete req.body.data.LoginRole;
+        delete req.body.data.mobileNo;
+        delete req.body.data.TrialDays;
 
-        await CommonUpdateCall(req, res, next);
-
-    
+        await CommonUpdateCall(req, res, next);    
 
         if(req.body.data.IsTrial===1){
           const emailPayload = {
@@ -297,7 +302,10 @@ async function putSubscription(req, res, next) {
             PackageName: PackageName,
             SubscriptionStatus: req.body.data.SubscriptionStatus,
             EmailID: EmailID,
-            Update: Update
+            Update: Update,
+            mobileNo:mobileNo,
+            TrialDays:TrialDays
+
         };
           
         req.body = emailPayload;
@@ -374,10 +382,7 @@ async function postSubscriptionPayment(req, res, next) {
 
         var EmailID = data.EmailID;
         var Update = data.Update
-;
-
-
-
+        var InvNo = data.InvNo;
 
         // REMOVE EXTRA FIELDS
         delete data.UserID;
@@ -386,16 +391,13 @@ async function postSubscriptionPayment(req, res, next) {
         delete data.StartDate;
         delete data.pdfAttachment;
         delete data.Update;
-
+        delete data.InvNo;
 
 
         delete data.EndDate;
-
         delete data.PackageName;
         delete data.SubscriptionStatus;
         delete data.EmailID;
-
-
 
         // SAVE PAYMENT
         req.body.data = data;
@@ -433,7 +435,10 @@ async function postSubscriptionPayment(req, res, next) {
             EmailID: EmailID,
             pdfAttachment: pdfAttachment,
             Amount: data.Amount,
-            Update: Update
+            Update: Update,
+            PaymentDate:data.PaymentDate,
+            TransactionID:data.TransactionID,
+            InvNo:InvNo
         };
 
         req.body = emailPayload;
@@ -499,6 +504,10 @@ async function SubscriptionEmail(req, res, next, pdfAttachment) {
         .replaceAll("<StartDate>", formatDate(req.body.StartDate))
         .replaceAll("<EndDate>", formatDate(req.body.EndDate))
         .replaceAll("<PackageName>", req.body.PackageName)
+        .replaceAll("<PaymentDate>", formatDate(req.body.PaymentDate))
+        .replaceAll("<TransactionID>", req.body.TransactionID)
+        .replaceAll("<EmailID>", req.body.EmailID)
+        .replaceAll("<InvNo>", req.body.InvNo)
         .replaceAll("<SubscriptionStatus>", req.body.SubscriptionStatus)
         .replaceAll("<Amount>", Number(req.body.Amount).toFixed(2) + " INR");
     const CC = emailContent.CCEmailId ? emailContent.CCEmailId.split(",") : [];
