@@ -503,6 +503,7 @@ async function SubscriptionEmail(req, res, next, pdfAttachment) {
         .replaceAll("<StartDate>", formatDate(req.body.StartDate))
         .replaceAll("<EndDate>", formatDate(req.body.EndDate))
         .replaceAll("<PackageName>", req.body.PackageName)
+        .replaceAll("<Message>", req.body.Message)
         .replaceAll("<PaymentDate>", formatDate(req.body.PaymentDate))
         .replaceAll("<TransactionID>", req.body.TransactionID)
         .replaceAll("<EmailID>", req.body.EmailID)
