@@ -284,7 +284,6 @@ async function putSubscription(req, res, next) {
         var TrialDays = req.body.data.TrialDays;
 
 
-        delete req.body.data.PackageName;
         delete req.body.data.EmailID;
         delete req.body.data.Update;
         delete req.body.data.LoginRole;
@@ -349,6 +348,8 @@ async function getSubscriptionPayment(req, res, next) {
         if (req.query.PaymentID) req.body.filters.PaymentID = req.query.PaymentID;
         if (req.query.SubscriptionID) req.body.filters.SubscriptionID = req.query.SubscriptionID;
         if (req.query.PaymentStatus) req.body.filters.PaymentStatus = req.query.PaymentStatus;
+        if (req.query.UserID) req.body.filters.UserID = req.query.UserID;
+
           if (req.query.StartDate && req.query.EndDate) {
         req.body.filters.PaymentDate = [req.query.StartDate, req.query.EndDate];
            }
@@ -384,17 +385,14 @@ async function postSubscriptionPayment(req, res, next) {
         var InvNo = data.InvNo;
 
         // REMOVE EXTRA FIELDS
-        delete data.UserID;
         delete data.UserName;
         delete data.LoginRole;
         delete data.StartDate;
         delete data.pdfAttachment;
         delete data.Update;
-        delete data.InvNo;
 
 
         delete data.EndDate;
-        delete data.PackageName;
         delete data.SubscriptionStatus;
         delete data.EmailID;
 
