@@ -394,6 +394,7 @@ async function postSubscriptionPayment(req, res, next) {
 
         delete data.EndDate;
         delete data.SubscriptionStatus;
+        delete data.PackageName;
         delete data.EmailID;
 
         // SAVE PAYMENT
