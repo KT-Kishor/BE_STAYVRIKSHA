@@ -177,7 +177,6 @@ async function postSubscription(req, res, next) {
         var TrialDays = req.body.data.TrialDays;
 
 
-        delete req.body.data.PackageName;
         delete req.body.data.EmailID;
         delete req.body.data.Update;
         delete req.body.data.LoginRole;
