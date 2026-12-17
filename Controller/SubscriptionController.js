@@ -47,8 +47,8 @@ async function SubscriptionHistory(req, res, next) {
         if (req.query.PackageName) req.body.filters.PackageName = req.query.PackageName;
           if (req.query.StartDate && req.query.EndDate) {
                 req.body.filters.DateTime = [
-                        req.query.StartDate,
-                        req.query.EndDate
+                        req.query.StartDate + " 00:00:00",
+                        req.query.EndDate + " 23:59:59"
                   ];
           }
 
