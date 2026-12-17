@@ -41,6 +41,17 @@ async function SubscriptionHistory(req, res, next) {
         req.body.tableName = "HM_SubscriptionHistory";
         req.body.filters = {};
 
+        if (req.query.VendorEmail) req.body.filters.VendorEmail = req.query.VendorEmail;
+        if (req.query.Status) req.body.filters.Status = req.query.Status;
+
+        if (req.query.PackageName) req.body.filters.PackageName = req.query.PackageName;
+          if (req.query.StartDate && req.query.EndDate) {
+                req.body.filters.DateTime = [
+                        req.query.StartDate,
+                        req.query.EndDate
+                  ];
+          }
+
         const data = await CommonReadWithFilters(req, res, next);
 
         res.send({ success: true, data });
@@ -210,17 +221,17 @@ async function postSubscription(req, res, next) {
         if (req.body.data.IsTrial === 1) {
 
             HistoryPayload.Status = "Free Trial";
-            HistoryPayload.Comment = "Customer started a free trial subscription.";
+            HistoryPayload.Comment = "Vendor started a free trial subscription for the " + PackageName;
 
         } else if (!Update) {
 
             HistoryPayload.Status = "Subscribed";
-            HistoryPayload.Comment = "Customer successfully subscribed to the " + PackageName;
+            HistoryPayload.Comment = "Vendor successfully subscribed to the " + PackageName;
 
         } else {
 
             HistoryPayload.Status = "Upgraded";
-            HistoryPayload.Comment = "Customer upgraded their subscription to the " + PackageName;
+            HistoryPayload.Comment = "Vendor upgraded their subscription to the " + PackageName;
 
         }
 
@@ -435,7 +446,129 @@ async function getSubscriptionPayment(req, res, next) {
         res.status(500).send({ success: false, message: error.message });
     }
 }
+async function getSubscriptionInvoice(req, res, next) {
+    try {
 
+        req.body.tableName = "HM_SubscriptionInvoice";
+        req.body.filters = {};
+
+        if (req.query.InvoiceNo) req.body.filters.InvoiceNo = req.query.InvoiceNo;
+        if (req.query.SubscriptionID) req.body.filters.SubscriptionID = req.query.SubscriptionID;
+        if (req.query.Status) req.body.filters.Status = req.query.Status;
+
+        if (req.query.StartDate && req.query.EndDate) {
+            req.body.filters.InvoiceDate = [req.query.StartDate, req.query.EndDate];
+        }
+
+        const data = await CommonReadWithFilters(req, res, next);
+
+        res.send({ success: true, data });
+    } catch (error) {
+        res.status(500).send({ success: false, message: error.message });
+    }
+}
+
+async function getSubscriptionInvoiceDetails(req, res, next) {
+    try {
+
+        // 1. Read Invoice Header
+        req.body.tableName = "HM_SubscriptionInvoice";
+        req.body.filters = {};
+
+        if (req.query.InvoiceNo) {
+            req.body.filters.InvoiceNo = req.query.InvoiceNo;
+        }
+
+        if (req.query.SubscriptionID) {
+            req.body.filters.SubscriptionID = req.query.SubscriptionID;
+        }
+
+        if (req.query.Status) {
+            req.body.filters.Status = req.query.Status;
+        }
+
+        if (req.query.StartDate && req.query.EndDate) {
+            req.body.filters.InvoiceDate = [
+                req.query.StartDate,
+                req.query.EndDate
+            ];
+        }
+
+        const invoiceData = await CommonReadWithFilters(req, res, next);
+
+        // 2. Read Invoice Items
+        req.body.tableName = "HM_SubscriptionInvoiceItems";
+        req.body.filters = {};
+
+        if (req.query.InvoiceNo) {
+            req.body.filters.InvoiceNo = req.query.InvoiceNo;
+        }
+
+        const invoiceItems = await CommonReadWithFilters(req, res, next);
+
+        // 3. Return Response
+        res.send({
+            success: true,
+            data: {
+                InvoiceHeader: invoiceData,
+                InvoiceItems: invoiceItems
+            }
+        });
+
+    } catch (error) {
+        res.status(500).send({
+            success: false,
+            message: error.message
+        });
+    }
+}
+
+async function SubscriptionInvoice(req, res, next) {
+    try {
+
+        const { InvoiceHeader, InvoiceItems } = req.body;
+
+        if (!InvoiceHeader || !Array.isArray(InvoiceItems) || InvoiceItems.length === 0) {
+            return res.status(400).send({
+                success: false,
+                message: "Invoice header and invoice items are required."
+            });
+        }
+
+        // 1. Insert Invoice Header
+        req.body = {
+            tableName: "HM_SubscriptionInvoice",
+            data: InvoiceHeader
+        };
+
+        await CommonCreateCall(req, res, next);
+
+        // 2. Insert All Invoice Items Together
+        req.body = {
+            tableName: "HM_SubscriptionInvoiceItems",
+            data: InvoiceItems.map(item => ({
+                ...item,
+                ItemID: randomUUID(),
+                InvoiceNo: InvoiceHeader.InvoiceNo
+            }))
+        };
+
+        await CommonCreateCall(req, res, next);
+
+        return res.send({
+            success: true,
+            message: "Invoice generated successfully."
+        });
+
+    } catch (error) {
+
+        return res.status(error.status || 500).send({
+            success: false,
+            message: error.message || "Technical error, please contact administrator"
+        });
+
+    }
+}
 
 
 async function postSubscriptionPayment(req, res, next) {
@@ -757,5 +890,8 @@ exports.Subscription = {
     getPackageComparison,
     PutPackageComparison,
     getSubscriptionBookNow,
-    SubscriptionHistory
+    SubscriptionHistory,
+    SubscriptionInvoice,
+    getSubscriptionInvoice,
+    getSubscriptionInvoiceDetails
 };
