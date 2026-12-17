@@ -80,8 +80,11 @@ app.get("/Subscription", authenticate, Subscription.getSubscription);
 app.get("/HM_SubscriptionBookNow", authenticate, Subscription.getSubscriptionBookNow);
 
 app.post("/Subscription", authenticate, Subscription.postSubscription);
+
 app.put("/Subscription", authenticate, Subscription.putSubscription);
 app.delete("/Subscription", authenticate, Subscription.deleteSubscription);
+app.get("/SubscriptionHistory", authenticate, Subscription.SubscriptionHistory);
+
 app.get("/SubscriptionPayment", authenticate, Subscription.getSubscriptionPayment);
 app.post("/SubscriptionPayment", authenticate, Subscription.postSubscriptionPayment);
 app.put("/SubscriptionPayment", authenticate, Subscription.putSubscriptionPayment);

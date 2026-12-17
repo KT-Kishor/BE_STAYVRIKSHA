@@ -24,9 +24,22 @@ async function getPackage(req, res, next) {
         if (req.query.PackageName) req.body.filters.PackageName = req.query.PackageName;
         if (req.query.IsActive) req.body.filters.IsActive = req.query.IsActive;
 
-           req.body.sort = {
-           PackagePriority: "asc"
-          };
+        req.body.sort = {
+            PackagePriority: "asc"
+        };
+
+        const data = await CommonReadWithFilters(req, res, next);
+
+        res.send({ success: true, data });
+
+    } catch (error) {
+        res.status(500).send({ success: false, message: error.message });
+    }
+}
+async function SubscriptionHistory(req, res, next) {
+    try {
+        req.body.tableName = "HM_SubscriptionHistory";
+        req.body.filters = {};
 
         const data = await CommonReadWithFilters(req, res, next);
 
@@ -185,22 +198,58 @@ async function postSubscription(req, res, next) {
 
         await CommonCreateCall(req, res, next);
 
-      if(req.body.data.IsTrial===1){
-        const emailPayload = {
-            UserName: req.body.data.UserName || "Customer",
-            StartDate: req.body.data.StartDate,
-            EndDate: req.body.data.EndDate,
+
+        const HistoryPayload = {
+            ID: randomUUID(),
+            VendorName: req.body.data.UserName || "Customer",
             PackageName: PackageName,
-            SubscriptionStatus: req.body.data.SubscriptionStatus,
-            EmailID: EmailID,
-            Update: Update,
-            mobileNo:mobileNo,
-            TrialDays:TrialDays
+            VendorEmail: EmailID,
+            DateTime: new Date(),
         };
-          
-        req.body = emailPayload;
-        await SubscriptionTrailEmail(req, res, next);
-    }
+
+        if (req.body.data.IsTrial === 1) {
+
+            HistoryPayload.Status = "Free Trial";
+            HistoryPayload.Comment = "Customer started a free trial subscription.";
+
+        } else if (!Update) {
+
+            HistoryPayload.Status = "Subscribed";
+            HistoryPayload.Comment = "Customer successfully subscribed to the " + PackageName;
+
+        } else {
+
+            HistoryPayload.Status = "Upgraded";
+            HistoryPayload.Comment = "Customer upgraded their subscription to the " + PackageName;
+
+        }
+
+        req.body = {
+            tableName: "HM_SubscriptionHistory",
+            data: HistoryPayload
+        };
+
+
+        await CommonCreateCall(req, res, next);
+
+
+
+        if (req.body.data.IsTrial === 1) {
+            const emailPayload = {
+                UserName: req.body.data.UserName || "Customer",
+                StartDate: req.body.data.StartDate,
+                EndDate: req.body.data.EndDate,
+                PackageName: PackageName,
+                SubscriptionStatus: req.body.data.SubscriptionStatus,
+                EmailID: EmailID,
+                Update: Update,
+                mobileNo: mobileNo,
+                TrialDays: TrialDays
+            };
+
+            req.body = emailPayload;
+            await SubscriptionTrailEmail(req, res, next);
+        }
         req.body.tableName = "HM_Login";
 
         req.body.filters = { UserID: UserID };
@@ -215,60 +264,60 @@ async function postSubscription(req, res, next) {
     }
 }
 async function SubscriptionTrailEmail(req, res, next) {
-  try {
-    req.body.tableName = "EmailContent";
+    try {
+        req.body.tableName = "EmailContent";
 
-      req.body.filters = { Type: "HM_FreeSubscription" };
+        req.body.filters = { Type: "HM_FreeSubscription" };
 
-    var emailContentData = await CommonReadCall(req, res, next);
-    if (!emailContentData || emailContentData.length === 0) {
-      return res
-        .status(404)
-        .send({ success: false, message: "Email content not found" });
-    }
+        var emailContentData = await CommonReadCall(req, res, next);
+        if (!emailContentData || emailContentData.length === 0) {
+            return res
+                .status(404)
+                .send({ success: false, message: "Email content not found" });
+        }
 
-    var emailContent = emailContentData[0];
+        var emailContent = emailContentData[0];
 
-    const from = emailContent.FormEmailId;
-    const fromName = emailContent.FormName;
+        const from = emailContent.FormEmailId;
+        const fromName = emailContent.FormName;
 
-    const to = [req.body.EmailID];
-    const toName = req.body.UserName;
-    let subject = emailContent.Subject;
+        const to = [req.body.EmailID];
+        const toName = req.body.UserName;
+        let subject = emailContent.Subject;
 
         subject = subject.replaceAll(
-    "<Message>",
-    req.body.Update ? "Upgraded" : "Activated"
-);
-
-  
-
-    let attachments = [];
+            "<Message>",
+            req.body.Update ? "Upgraded" : "Activated"
+        );
 
 
-    // Ensure replacements are applied
-    let body = emailContent.Body;
 
-    body = body
-        .replaceAll("<UserName>", req.body.UserName)
-        .replaceAll("<StartDate>", formatDate(req.body.StartDate))
-        .replaceAll("<EndDate>", formatDate(req.body.EndDate))
-        .replaceAll("<TrialDays>", req.body.TrialDays)
-        .replaceAll("<Message>", req.body.Update ? "Upgraded" : "Activated")
-        .replaceAll("<PackageName>", req.body.PackageName)
-        .replaceAll("<SubscriptionStatus>", req.body.SubscriptionStatus)
-        .replaceAll("<EmailID>", req.body.EmailID)
-        .replaceAll("<mobileNo>", req.body.mobileNo)
+        let attachments = [];
 
 
-    const CC = emailContent.CCEmailId ? emailContent.CCEmailId.split(",") : [];
-    const replyTo = emailContent.ReplyToEmailId;
+        // Ensure replacements are applied
+        let body = emailContent.Body;
 
-    await CommonSendEmail(req, from, fromName, to, toName, subject, body, CC, replyTo, attachments);
-  }
-  catch (error) {
-    return res.status(500).send({ success: false, message: "Internal server error" });
-  }
+        body = body
+            .replaceAll("<UserName>", req.body.UserName)
+            .replaceAll("<StartDate>", formatDate(req.body.StartDate))
+            .replaceAll("<EndDate>", formatDate(req.body.EndDate))
+            .replaceAll("<TrialDays>", req.body.TrialDays)
+            .replaceAll("<Message>", req.body.Update ? "Upgraded" : "Activated")
+            .replaceAll("<PackageName>", req.body.PackageName)
+            .replaceAll("<SubscriptionStatus>", req.body.SubscriptionStatus)
+            .replaceAll("<EmailID>", req.body.EmailID)
+            .replaceAll("<mobileNo>", req.body.mobileNo)
+
+
+        const CC = emailContent.CCEmailId ? emailContent.CCEmailId.split(",") : [];
+        const replyTo = emailContent.ReplyToEmailId;
+
+        await CommonSendEmail(req, from, fromName, to, toName, subject, body, CC, replyTo, attachments);
+    }
+    catch (error) {
+        return res.status(500).send({ success: false, message: "Internal server error" });
+    }
 }
 
 async function putSubscription(req, res, next) {
@@ -289,27 +338,53 @@ async function putSubscription(req, res, next) {
         delete req.body.data.mobileNo;
         delete req.body.data.TrialDays;
 
-        await CommonUpdateCall(req, res, next);    
+        await CommonUpdateCall(req, res, next);
 
-        if(req.body.data.IsTrial===1){
-          const emailPayload = {
-            UserName: req.body.data.UserName || "Customer",
-            StartDate: req.body.data.StartDate,
-            EndDate: req.body.data.EndDate,
+        const HistoryPayload = {
+            ID: randomUUID(),
+            VendorName: req.body.data.UserName || "Customer",
             PackageName: PackageName,
-            SubscriptionStatus: req.body.data.SubscriptionStatus,
-            EmailID: EmailID,
-            Update: Update,
-            mobileNo:mobileNo,
-            TrialDays:TrialDays
-
+            VendorEmail: EmailID,
+            DateTime: new Date(),
         };
-          
-        req.body = emailPayload;
-        await SubscriptionTrailEmail(req, res, next);
-    }
-         req.body.tableName = "HM_Login";
- 
+
+        if (Number(req.body.data.Amount) === 0) {
+            HistoryPayload.Status = "Downgraded";
+            HistoryPayload.Comment = "Vendor Downgraded their subscription to the " + PackageName;
+        } else {
+            HistoryPayload.Status = "Upgraded";
+            HistoryPayload.Comment = "Vendor upgraded their subscription to the " + PackageName;
+        }
+
+
+
+        req.body = {
+            tableName: "HM_SubscriptionHistory",
+            data: HistoryPayload
+        };
+
+
+        await CommonCreateCall(req, res, next);
+
+        if (req.body.data.IsTrial === 1) {
+            const emailPayload = {
+                UserName: req.body.data.UserName || "Customer",
+                StartDate: req.body.data.StartDate,
+                EndDate: req.body.data.EndDate,
+                PackageName: PackageName,
+                SubscriptionStatus: req.body.data.SubscriptionStatus,
+                EmailID: EmailID,
+                Update: Update,
+                mobileNo: mobileNo,
+                TrialDays: TrialDays
+
+            };
+
+            req.body = emailPayload;
+            await SubscriptionTrailEmail(req, res, next);
+        }
+        req.body.tableName = "HM_Login";
+
         req.body.filters = { UserID: UserID };
 
         req.body.data = { Subscription_Role: LoginRole };
@@ -349,9 +424,9 @@ async function getSubscriptionPayment(req, res, next) {
         if (req.query.PaymentStatus) req.body.filters.PaymentStatus = req.query.PaymentStatus;
         if (req.query.UserID) req.body.filters.UserID = req.query.UserID;
 
-          if (req.query.StartDate && req.query.EndDate) {
-        req.body.filters.PaymentDate = [req.query.StartDate, req.query.EndDate];
-           }
+        if (req.query.StartDate && req.query.EndDate) {
+            req.body.filters.PaymentDate = [req.query.StartDate, req.query.EndDate];
+        }
 
         const data = await CommonReadWithFilters(req, res, next);
 
@@ -423,7 +498,7 @@ async function postSubscriptionPayment(req, res, next) {
         await CommonUpdateCall(req, res, next);
 
 
-            const emailPayload = {
+        const emailPayload = {
             UserName: UserName || "Customer",
             StartDate: StartDate,
             EndDate: EndDate,
@@ -433,9 +508,9 @@ async function postSubscriptionPayment(req, res, next) {
             pdfAttachment: pdfAttachment,
             Amount: data.Amount,
             Update: Update,
-            PaymentDate:data.PaymentDate,
-            TransactionID:data.TransactionID,
-            InvNo:InvNo
+            PaymentDate: data.PaymentDate,
+            TransactionID: data.TransactionID,
+            InvNo: InvNo
         };
 
         req.body = emailPayload;
@@ -447,75 +522,75 @@ async function postSubscriptionPayment(req, res, next) {
     }
 }
 function formatDate(dateString) {
-  const date = new Date(dateString);
-  if (isNaN(date)) return ""; // return empty if invalid date
+    const date = new Date(dateString);
+    if (isNaN(date)) return ""; // return empty if invalid date
 
-  const day = String(date.getDate()).padStart(2, "0");
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const year = date.getFullYear();
+    const day = String(date.getDate()).padStart(2, "0");
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const year = date.getFullYear();
 
-  return `${day}/${month}/${year}`;
+    return `${day}/${month}/${year}`;
 }
 async function SubscriptionEmail(req, res, next, pdfAttachment) {
-  try {
-    req.body.tableName = "EmailContent";
+    try {
+        req.body.tableName = "EmailContent";
 
-      req.body.filters = { Type: "HM_Subscription" };
+        req.body.filters = { Type: "HM_Subscription" };
 
-    var emailContentData = await CommonReadCall(req, res, next);
-    if (!emailContentData || emailContentData.length === 0) {
-      return res
-        .status(404)
-        .send({ success: false, message: "Email content not found" });
+        var emailContentData = await CommonReadCall(req, res, next);
+        if (!emailContentData || emailContentData.length === 0) {
+            return res
+                .status(404)
+                .send({ success: false, message: "Email content not found" });
+        }
+
+        var emailContent = emailContentData[0];
+
+        const from = emailContent.FormEmailId;
+        const fromName = emailContent.FormName;
+
+        const to = [req.body.EmailID];
+        const toName = req.body.UserName;
+        let subject = emailContent.Subject;
+
+        subject = subject.replaceAll(
+            "<Message>",
+            req.body.Update ? "Upgraded" : "Activated"
+        );
+
+        let attachments = [];
+
+        if (pdfAttachment) {
+            attachments.push({
+                filename: pdfAttachment.fileName || "BookingVoucher.pdf",
+                content: Buffer.from(pdfAttachment.content.Base64, "base64"),
+                contentType: pdfAttachment.mimeType || "application/pdf",
+            });
+        }
+
+        // Ensure replacements are applied
+        let body = emailContent.Body;
+
+        body = body
+            .replaceAll("<UserName>", req.body.UserName)
+            .replaceAll("<StartDate>", formatDate(req.body.StartDate))
+            .replaceAll("<EndDate>", formatDate(req.body.EndDate))
+            .replaceAll("<PackageName>", req.body.PackageName)
+            .replaceAll("<Message>", req.body.Update ? "Upgraded" : "Activated")
+            .replaceAll("<PaymentDate>", formatDate(req.body.PaymentDate))
+            .replaceAll("<TransactionID>", req.body.TransactionID)
+            .replaceAll("<EmailID>", req.body.EmailID)
+            .replaceAll("<InvNo>", req.body.InvNo)
+            .replaceAll("<SubscriptionStatus>", req.body.SubscriptionStatus)
+            .replaceAll("<Amount>", Number(req.body.Amount).toFixed(2) + " INR");
+        const CC = emailContent.CCEmailId ? emailContent.CCEmailId.split(",") : [];
+        const replyTo = emailContent.ReplyToEmailId;
+
+        await CommonSendEmail(req, from, fromName, to, toName, subject, body, CC, replyTo, attachments);
     }
-
-    var emailContent = emailContentData[0];
-
-    const from = emailContent.FormEmailId;
-    const fromName = emailContent.FormName;
-
-    const to = [req.body.EmailID];
-    const toName = req.body.UserName;
-    let subject = emailContent.Subject;
-
-     subject = subject.replaceAll(
-    "<Message>",
-    req.body.Update ? "Upgraded" : "Activated"
-);
-
-    let attachments = [];
-
-    if (pdfAttachment) {
-      attachments.push({
-        filename: pdfAttachment.fileName || "BookingVoucher.pdf",
-        content: Buffer.from(pdfAttachment.content.Base64, "base64"),
-        contentType: pdfAttachment.mimeType || "application/pdf",
-      });
+    catch (error) {
+        return res.status(500).send({ success: false, message: "Internal server error" });
     }
-
-    // Ensure replacements are applied
-    let body = emailContent.Body;
-
-    body = body
-        .replaceAll("<UserName>", req.body.UserName)
-        .replaceAll("<StartDate>", formatDate(req.body.StartDate))
-        .replaceAll("<EndDate>", formatDate(req.body.EndDate))
-        .replaceAll("<PackageName>", req.body.PackageName)
-        .replaceAll("<Message>", req.body.Update ? "Upgraded" : "Activated")
-        .replaceAll("<PaymentDate>", formatDate(req.body.PaymentDate))
-        .replaceAll("<TransactionID>", req.body.TransactionID)
-        .replaceAll("<EmailID>", req.body.EmailID)
-        .replaceAll("<InvNo>", req.body.InvNo)
-        .replaceAll("<SubscriptionStatus>", req.body.SubscriptionStatus)
-        .replaceAll("<Amount>", Number(req.body.Amount).toFixed(2) + " INR");
-    const CC = emailContent.CCEmailId ? emailContent.CCEmailId.split(",") : [];
-    const replyTo = emailContent.ReplyToEmailId;
-
-    await CommonSendEmail(req, from, fromName, to, toName, subject, body, CC, replyTo, attachments);
-  }
-  catch (error) {
-    return res.status(500).send({ success: false, message: "Internal server error" });
-  }
 }
 
 
@@ -575,7 +650,7 @@ async function getPackageComparison(req, res, next) {
         const result = (data || [])
             .map(item => ({
                 Application: item.Application,
-                FeatureID : item.FeatureID,
+                FeatureID: item.FeatureID,
                 [sPackage]: item[sPackage]
             }));
 
@@ -681,5 +756,6 @@ exports.Subscription = {
     getPackage_Feature_Comparison,
     getPackageComparison,
     PutPackageComparison,
-    getSubscriptionBookNow
+    getSubscriptionBookNow,
+    SubscriptionHistory
 };
