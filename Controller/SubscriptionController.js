@@ -778,7 +778,7 @@ async function postSubscriptionInvoicePayment(req, res, next) {
     try {
         const oPaymentData = { ...req.body.data };
 
-        const ReceivedAmount = Number(oPaymentData.ReceivedAmount || 0);
+        const ReceivedAmount = Number(oPaymentData.RecievedAmount  || 0);
         const CGST = Number(oPaymentData.CGST || 0);
         const SGST = Number(oPaymentData.SGST || 0);
 
@@ -787,7 +787,7 @@ async function postSubscriptionInvoicePayment(req, res, next) {
         const GrandTotal = Number(oPaymentData.GrandTotal || 0);
         const Status = oPaymentData.Status;
 
-        delete oPaymentData.ReceivedAmount;
+        delete oPaymentData.RecievedAmount;
         delete oPaymentData.CGST;
         delete oPaymentData.SGST;
         delete oPaymentData.IGST;
@@ -930,7 +930,7 @@ async function SubscriptionInvoiceDetails(req, res, next) {
             InvoiceNo,
             InvoiceHeader,
             InvoiceItems
-        } = req.body;
+        } = req.body.data;
 
         // VALIDATION
 
