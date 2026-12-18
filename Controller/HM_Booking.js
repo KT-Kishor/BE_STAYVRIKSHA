@@ -744,21 +744,33 @@ async function HM_CustomerReadCall(req, res, next) {
         // 3. Get Vendor Subscription Role
          var complaintDetails="";
         if(!req.query.BranchCode.includes(",")){
-        req.body.filters = {};
-        req.body.tableName = "HM_Login";
+       req.body.tableName = "HM_Login";
+req.body.filters = {};
 
-        if (req.query.BranchCode) {
-            req.body.filters.BranchCode = req.query.BranchCode.split(",");
-        }
+req.body.filters.Status = "Active";
+req.body.filters.Type = "Vendor";
 
-        req.body.filters.Status = "Active";
-        req.body.filters.Type = "Vendor";
+const HM_Login = await CommonReadWithFilters(req, res, next);
 
-        const HM_Login = await CommonReadWithFilters(req, res, next);
-        const loginData = HM_Login?.value || HM_Login || [];
+let loginData = HM_Login?.value || HM_Login || [];
 
-        const packageName = loginData[0]?.Subscription_Role;
+if (req.query.BranchCode) {
+    const selectedBranchCodes = req.query.BranchCode
+        .split(",")
+        .map(code => code.trim());
 
+    loginData = loginData.filter(item => {
+        const branchCodes = (item.BranchCode || "")
+            .split(",")
+            .map(code => code.trim());
+
+        return selectedBranchCodes.some(code =>
+            branchCodes.includes(code)
+        );
+    });
+}
+
+const packageName = loginData[0]?.Subscription_Role;
 
         // 4. Get Package Feature Comparison
         req.body.filters = {};

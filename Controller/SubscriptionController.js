@@ -7,7 +7,8 @@ const {
     CommonReadWithFilters,
     CommonReadCall,
     CommonSendEmail,
-    CommounMultipalUpdate
+    CommounMultipalUpdate,
+    CommonDeleteCallWithMutiple
 } = require("./CommonController");
 
 
@@ -471,6 +472,39 @@ async function getSubscriptionInvoice(req, res, next) {
     }
 }
 
+async function DeleteSubscriptionInvoiceItem(req, res, next) {
+    try {
+
+        req.body.tableName = "HM_SubscriptionInvoiceItems";
+
+        req.body.filters = req.body.filters || {};
+
+        if (
+            !req.body.filters.ItemID ||
+            !req.body.filters.ItemID.length
+        ) {
+            return res.status(400).send({
+                success: false,
+                message: "ItemID is required."
+            });
+        }
+
+        const data = await CommonDeleteCallWithMutiple(req, res, next);
+
+        return res.status(200).send({
+            success: true,
+            data: data
+        });
+
+    } catch (error) {
+
+        return res.status(500).send({
+            success: false,
+            message: error.message
+        });
+    }
+}
+
 async function getSubscriptionInvoiceDetails(req, res, next) {
     try {
 
@@ -740,6 +774,92 @@ async function putSubscriptionPayment(req, res, next) {
     }
 }
 
+async function postSubscriptionInvoicePayment(req, res, next) {
+    try {
+        const oPaymentData = { ...req.body.data };
+
+        const ReceivedAmount = Number(oPaymentData.ReceivedAmount || 0);
+        const CGST = Number(oPaymentData.CGST || 0);
+        const SGST = Number(oPaymentData.SGST || 0);
+
+        const IGST = Number(oPaymentData.IGST || 0);
+        const SubTotal = Number(oPaymentData.SubTotal || 0);
+        const GrandTotal = Number(oPaymentData.GrandTotal || 0);
+        const Status = oPaymentData.Status;
+
+        delete oPaymentData.ReceivedAmount;
+        delete oPaymentData.CGST;
+        delete oPaymentData.SGST;
+        delete oPaymentData.IGST;
+
+        delete oPaymentData.SubTotal;
+        delete oPaymentData.GrandTotal;
+
+        delete oPaymentData.Status;
+
+        
+
+
+
+
+
+
+        const InvoiceNo = oPaymentData.InvNo;
+
+        if (!InvoiceNo) {
+            return res.status(400).send({
+                success: false,
+                message: "Invoice number is required"
+            });
+        }
+
+        if (ReceivedAmount <= 0) {
+            return res.status(400).send({
+                success: false,
+                message: "Received amount must be greater than zero"
+            });
+        }
+
+        // 1. Create subscription payment record
+        req.body.tableName = "Subscription_Payment";
+        req.body.data = { ...oPaymentData };
+
+
+        await CommonCreateCall(req, res, next);
+
+  
+
+        req.body = {
+            tableName: "HM_SubscriptionInvoice",
+            filters: {
+                InvoiceNo: InvoiceNo
+            },
+            data: {
+                RecievedAmount:  ReceivedAmount,
+                CGST:CGST,
+                SGST:SGST,
+                IGST:IGST,
+                SubTotal:SubTotal,
+                GrandTotal:GrandTotal,
+                Status:Status
+            }
+        };
+
+        await CommonUpdateCall(req, res, next);
+
+        res.send({
+            success: true,
+            message: "Payment updated successfully"
+        });
+
+    } catch (error) {
+        res.status(500).send({
+            success: false,
+            message: error.message
+        });
+    }
+}
+
 async function deleteSubscriptionPayment(req, res, next) {
     try {
         req.body.tableName = "Subscription_Payment";
@@ -801,6 +921,145 @@ async function getPackageComparison(req, res, next) {
             message: error.message
         });
     }
+}
+async function SubscriptionInvoiceDetails(req, res, next) {
+
+    try {
+
+        const {
+            InvoiceNo,
+            InvoiceHeader,
+            InvoiceItems
+        } = req.body;
+
+        // VALIDATION
+
+        if (!InvoiceNo || !InvoiceHeader || !Array.isArray(InvoiceItems)) {
+
+            return res.status(400).send({
+                success: false,
+                message: "Invalid invoice payload."
+            });
+
+        }
+
+        // 1. UPDATE INVOICE HEADER
+
+        req.body.tableName = "HM_SubscriptionInvoice";
+
+        req.body.data = [
+            {
+                data: InvoiceHeader,
+                filters: {
+                    InvoiceNo: InvoiceNo
+                }
+            }
+        ];
+
+        await CommounMultipalUpdate(req, res, next);
+
+
+        // 2. SEPARATE EXISTING AND NEW ITEMS
+
+        const aExistingItems = InvoiceItems.filter(
+            oItem => oItem.ItemID || oItem.ID
+        );
+
+        const aNewItems = InvoiceItems.filter(
+            oItem => !oItem.ItemID && !oItem.ID
+        );
+
+
+        // 3. UPDATE EXISTING INVOICE ITEMS
+
+        if (aExistingItems.length > 0) {
+
+            req.body.tableName = "HM_SubscriptionInvoiceItems";
+
+            req.body.data = aExistingItems.map(oItem => {
+
+               const oData = { ...oItem };
+
+const sItemID = oData.ItemID || oData.ID;
+
+delete oData.ItemID;
+delete oData.ID;
+delete oData.IndexNo;
+delete oData.UnitText;
+ // Remove this column
+
+return {
+    data: {
+        ...oData,
+        InvoiceNo: InvoiceNo
+    },
+    filters: {
+        ItemID: sItemID,
+        InvoiceNo: InvoiceNo
+    }
+};
+
+            });
+
+            await CommounMultipalUpdate(req, res, next);
+
+        }
+
+
+        // 4. INSERT NEW INVOICE ITEMS
+
+      if (aNewItems.length > 0) {
+
+    req.body.tableName = "HM_SubscriptionInvoiceItems";
+
+    req.body.data = aNewItems.map((oItem) => {
+
+        const oData = { ...oItem };
+
+        oData.ItemID = randomUUID();
+
+        delete oData.ID;
+        delete oData.IndexNo;
+        delete oData.UnitText;
+
+        oData.InvoiceNo = InvoiceNo;
+
+        return oData;
+
+    });
+
+    await CommonCreateCall(req, res, next);
+}
+
+
+        // SUCCESS RESPONSE
+
+        return res.status(200).send({
+
+            success: true,
+
+            message: "Invoice updated successfully."
+
+        });
+
+    } catch (error) {
+
+        console.error(
+            "SubscriptionInvoiceDetails Error:",
+            error
+        );
+
+        return res.status(500).send({
+
+            success: false,
+
+            message: error.message ||
+                "Unable to update invoice."
+
+        });
+
+    }
+
 }
 
 
@@ -896,5 +1155,9 @@ exports.Subscription = {
     SubscriptionHistory,
     SubscriptionInvoice,
     getSubscriptionInvoice,
-    getSubscriptionInvoiceDetails
+    getSubscriptionInvoiceDetails,
+    DeleteSubscriptionInvoiceItem,
+    SubscriptionInvoiceDetails,
+	postSubscriptionInvoicePayment
+
 };

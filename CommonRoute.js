@@ -90,9 +90,15 @@ app.get("/SubscriptionInvoiceDetails", authenticate, Subscription.getSubscriptio
 app.get("/SubscriptionPayment", authenticate, Subscription.getSubscriptionPayment);
 app.post("/SubscriptionPayment", authenticate, Subscription.postSubscriptionPayment);
 app.post("/SubscriptionInvoice", authenticate, Subscription.SubscriptionInvoice);
+app.post("/SubscriptionInvoicePayment", authenticate, Subscription.postSubscriptionInvoicePayment);
+
 
 app.put("/SubscriptionPayment", authenticate, Subscription.putSubscriptionPayment);
+app.put("/SubscriptionInvoiceDetails", authenticate, Subscription.SubscriptionInvoiceDetails);
+
 app.delete("/SubscriptionPayment", authenticate, Subscription.deleteSubscriptionPayment);
+app.delete("/HM_DeleteSubscriptionInvoice", authenticate, Subscription.DeleteSubscriptionInvoiceItem);
+
 app.get("/Package", authenticate, Subscription.getPackage);
 app.post("/Package", authenticate, Subscription.postPackage);
 app.put("/Package", authenticate, Subscription.putPackage);
