@@ -226,7 +226,7 @@ async function postSubscription(req, res, next) {
         } else if (!Update) {
 
             HistoryPayload.Status = "Subscribed";
-            HistoryPayload.Comment = "Vendor successfully subscribed to the " + PackageName;
+            HistoryPayload.Comment = "Vendor subscribed to the " + PackageName;
 
         } else {
 
@@ -358,16 +358,19 @@ async function putSubscription(req, res, next) {
             VendorEmail: EmailID,
             DateTime: new Date(),
         };
+        
+      
 
-        if (Number(req.body.data.Amount) === 0) {
+        if (req.body.data.IsTrial === 1) {
+            HistoryPayload.Status = "Free Trial";
+            HistoryPayload.Comment = "Vendor upgraded a free trial subscription for the " + PackageName;
+        } else if (Number(req.body.data.Amount) === 0 && req.body.data.IsTrial === 0) {
             HistoryPayload.Status = "Downgraded";
             HistoryPayload.Comment = "Vendor Downgraded their subscription to the " + PackageName;
         } else {
             HistoryPayload.Status = "Upgraded";
             HistoryPayload.Comment = "Vendor upgraded their subscription to the " + PackageName;
         }
-
-
 
         req.body = {
             tableName: "HM_SubscriptionHistory",

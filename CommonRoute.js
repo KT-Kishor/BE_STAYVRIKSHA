@@ -82,7 +82,7 @@ app.get("/HM_SubscriptionBookNow", authenticate, Subscription.getSubscriptionBoo
 app.post("/Subscription", authenticate, Subscription.postSubscription);
 
 app.put("/Subscription", authenticate, Subscription.putSubscription);
-app.delete("/Subscription", authenticate, Subscription.deleteSubscription);
+app.delete("/Subscription", authenticate, Subscription.deleteSubscription);           
 app.get("/SubscriptionHistory", authenticate, Subscription.SubscriptionHistory);
 app.get("/SubscriptionInvoice", authenticate, Subscription.getSubscriptionInvoice);
 app.get("/SubscriptionInvoiceDetails", authenticate, Subscription.getSubscriptionInvoiceDetails);
