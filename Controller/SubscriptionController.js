@@ -438,6 +438,8 @@ async function getSubscriptionPayment(req, res, next) {
         if (req.query.SubscriptionID) req.body.filters.SubscriptionID = req.query.SubscriptionID;
         if (req.query.PaymentStatus) req.body.filters.PaymentStatus = req.query.PaymentStatus;
         if (req.query.UserID) req.body.filters.UserID = req.query.UserID;
+        if (req.query.InvNo) req.body.filters.InvNo = req.query.InvNo;
+
 
         if (req.query.StartDate && req.query.EndDate) {
             req.body.filters.PaymentDate = [req.query.StartDate, req.query.EndDate];
@@ -922,7 +924,7 @@ async function getPackageComparison(req, res, next) {
         });
     }
 }
-async function SubscriptionInvoiceDetails(req, res, next) {
+async function  SubscriptionInvoiceDetails(req, res, next) {
 
     try {
 
@@ -986,6 +988,8 @@ delete oData.ItemID;
 delete oData.ID;
 delete oData.IndexNo;
 delete oData.UnitText;
+delete oData.DiscountAmount ;
+
  // Remove this column
 
 return {
@@ -1021,11 +1025,10 @@ return {
         delete oData.ID;
         delete oData.IndexNo;
         delete oData.UnitText;
+        delete oData.DiscountAmount ;
 
         oData.InvoiceNo = InvoiceNo;
-
         return oData;
-
     });
 
     await CommonCreateCall(req, res, next);
