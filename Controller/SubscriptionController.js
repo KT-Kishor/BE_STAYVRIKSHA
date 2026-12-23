@@ -188,91 +188,220 @@ async function getSubscriptionBookNow(req, res, next) {
     }
 }
 
+
+
+function getSubscriptionPrefix(UserName) {
+
+    if (!UserName || !UserName.trim()) {
+        return "CU";
+    }
+
+    const aWords = UserName.trim().split(/\s+/).filter(Boolean);
+
+    if (aWords.length === 1) {
+        return aWords[0].substring(0, 2).toUpperCase();
+    }
+
+    return (
+        aWords[0].charAt(0) +
+        aWords[1].charAt(0)
+    ).toUpperCase();
+}
+
+
 async function postSubscription(req, res, next) {
+
     try {
-        req.body.tableName = "Subscription";
-        var SubscriptionID = randomUUID();
-        req.body.data.SubscriptionID = SubscriptionID;
-        var PackageName = req.body.data.PackageName;
-        var EmailID = req.body.data.EmailID;
-        var Update = req.body.data.Update;
-        var LoginRole = req.body.data.LoginRole;
-        var UserID = req.body.data.UserID;
-        var mobileNo = req.body.data.mobileNo;
-        var TrialDays = req.body.data.TrialDays;
+
+        // Keep original request data
+        const oData = { ...req.body.data };
+
+        const UserName = oData.UserName || "Customer";
+        const PackageName = oData.PackageName;
+        const EmailID = oData.EmailID;
+        const Update = oData.Update;
+        const LoginRole = oData.LoginRole;
+        const UserID = oData.UserID;
+        const mobileNo = oData.mobileNo;
+        const TrialDays = oData.TrialDays;
+        const IsTrial = oData.IsTrial;
+        const StartDate = oData.StartDate;
+        const EndDate = oData.EndDate;
+        const SubscriptionStatus = oData.SubscriptionStatus;
+        const PaymentStatus = oData.PaymentStatus;
 
 
-        delete req.body.data.EmailID;
-        delete req.body.data.Update;
-        delete req.body.data.LoginRole;
-        delete req.body.data.mobileNo;
-        delete req.body.data.TrialDays;
+        // Step 1: Generate username prefix
+        const UserPrefix = getSubscriptionPrefix(UserName);
+
+        // Step 2: Generate financial year
+        const today = new Date();
+
+        const startYear = today.getMonth() >= 3
+            ? today.getFullYear()
+            : today.getFullYear() - 1;
+
+        const endYear = String(startYear + 1).slice(-2);
+
+        const FinancialYear = `${startYear}/${endYear}`;
+
+        // Step 3: Prepare subscription prefix
+        const SubscriptionPrefix =
+            `SUB_${UserPrefix}_${FinancialYear}-`;
+
+        // Step 4: Read existing subscriptions
+      
+            req.body.tableName = "Subscription";
+        req.body.filters = {};
+
+        const readResult = await CommonReadCall(req, res, next);
+
+        // Adjust this extraction if your CommonReadCall
+        // returns records under a different property.
+        const aSubscriptions =
+            Array.isArray(readResult) ? readResult :
+            Array.isArray(readResult?.data) ? readResult.data :
+            Array.isArray(readResult?.Data) ? readResult.Data :
+            Array.isArray(readResult?.rows) ? readResult.rows :
+            [];
+
+        // Step 5: Find the highest existing sequence
+        let maxNumber = 0;
+
+        aSubscriptions.forEach(oSubscription => {
+
+            const sID = oSubscription.SubscriptionID;
+
+            if (!sID || !sID.startsWith(SubscriptionPrefix)) {
+                return;
+            }
+
+            const sNumber = sID.substring(SubscriptionPrefix.length);
+
+            if (/^\d+$/.test(sNumber)) {
+
+                const iNumber = parseInt(sNumber, 10);
+
+                if (iNumber > maxNumber) {
+                    maxNumber = iNumber;
+                }
+            }
+        });
+
+        // Step 6: Generate next Subscription ID
+        const nextNumber = String(maxNumber + 1).padStart(4, "0");
+
+        const SubscriptionID =
+            `${SubscriptionPrefix}${nextNumber}`;
+
+        // Step 7: Prepare subscription data
+        const subscriptionData = { ...oData };
+
+        subscriptionData.SubscriptionID  = SubscriptionID;
+
+        delete subscriptionData.EmailID;
+        delete subscriptionData.Update;
+        delete subscriptionData.LoginRole;
+        delete subscriptionData.mobileNo;
+        delete subscriptionData.TrialDays;
+
+        // Step 8: Create subscription
+        req.body = {
+            tableName: "Subscription",
+            data: subscriptionData
+        };
 
         await CommonCreateCall(req, res, next);
 
-
+        // Step 9: Create subscription history
         const HistoryPayload = {
             ID: randomUUID(),
-            VendorName: req.body.data.UserName || "Customer",
+            SubscriptionID: SubscriptionID,
+            VendorName: UserName,
             PackageName: PackageName,
             VendorEmail: EmailID,
-            DateTime: new Date(),
+                DateTime: new Date().toLocaleString("en-IN", {
+    timeZone: "Asia/Kolkata"
+})
         };
 
-        if (req.body.data.IsTrial === 1) {
+        if (IsTrial === 1) {
 
             HistoryPayload.Status = "Free Trial";
-            HistoryPayload.Comment = "Vendor started a free trial subscription for the " + PackageName;
+
+            HistoryPayload.Comment =
+                `Vendor started a free trial subscription for the ${PackageName}`;
 
         } else if (!Update) {
 
             HistoryPayload.Status = "Subscribed";
-            HistoryPayload.Comment = "Vendor subscribed to the " + PackageName;
+
+            HistoryPayload.Comment =
+                `Vendor subscribed to the ${PackageName}`;
 
         } else {
 
             HistoryPayload.Status = "Upgraded";
-            HistoryPayload.Comment = "Vendor upgraded their subscription to the " + PackageName;
 
+            HistoryPayload.Comment =
+                `Vendor upgraded their subscription to the ${PackageName}`;
         }
 
         req.body = {
             tableName: "HM_SubscriptionHistory",
             data: HistoryPayload
         };
-
-
+        if(PaymentStatus==="Pending"){
         await CommonCreateCall(req, res, next);
 
+        }
 
+        // Step 10: Send trial email
+        if (IsTrial === 1) {
 
-        if (req.body.data.IsTrial === 1) {
-            const emailPayload = {
-                UserName: req.body.data.UserName || "Customer",
-                StartDate: req.body.data.StartDate,
-                EndDate: req.body.data.EndDate,
+            req.body = {
+                UserName: UserName,
+                StartDate: StartDate,
+                EndDate: EndDate,
                 PackageName: PackageName,
-                SubscriptionStatus: req.body.data.SubscriptionStatus,
+                SubscriptionStatus: SubscriptionStatus,
                 EmailID: EmailID,
                 Update: Update,
                 mobileNo: mobileNo,
                 TrialDays: TrialDays
             };
 
-            req.body = emailPayload;
             await SubscriptionTrailEmail(req, res, next);
         }
-        req.body.tableName = "HM_Login";
 
-        req.body.filters = { UserID: UserID };
-
-        req.body.data = { Subscription_Role: LoginRole };
+        // Step 11: Update login subscription role
+        req.body = {
+            tableName: "HM_Login",
+            filters: {
+                UserID: UserID
+            },
+            data: {
+                Subscription_Role: LoginRole
+            }
+        };
 
         await CommonUpdateCall(req, res, next);
 
-        res.send({ success: true, message: "Subscription created successfully", SubscriptionID });
+        // Step 12: Response
+        return res.send({
+            success: true,
+            message: "Subscription created successfully",
+            SubscriptionID: SubscriptionID
+        });
+
     } catch (error) {
-        res.status(500).send({ success: false, message: error.message });
+
+        console.error("Subscription creation error:", error);
+
+        return res.status(500).send({
+            success: false,
+            message: error.message
+        });
     }
 }
 async function SubscriptionTrailEmail(req, res, next) {
@@ -342,6 +471,16 @@ async function putSubscription(req, res, next) {
         var UserID = req.body.data.UserID;
         var mobileNo = req.body.data.mobileNo;
         var TrialDays = req.body.data.TrialDays;
+        var TrialDays = req.body.data.TrialDays;
+        var SubscriptionStatus=req.body.data.SubscriptionStatus
+        var EndDate=req.body.data.EndDate
+        var StartDate=req.body.data.StartDate
+        var PaymentStatus=req.body.data.PaymentStatus
+        var IsTrial=req.body.data.IsTrial
+        var SubscriptionID=req.body.data.SubscriptionID
+
+
+
 
 
         delete req.body.data.EmailID;
@@ -357,15 +496,18 @@ async function putSubscription(req, res, next) {
             VendorName: req.body.data.UserName || "Customer",
             PackageName: PackageName,
             VendorEmail: EmailID,
-            DateTime: new Date(),
+            DateTime: new Date().toLocaleString("en-IN", {
+    timeZone: "Asia/Kolkata"
+}),
+            SubscriptionID:SubscriptionID
         };
         
       
 
-        if (req.body.data.IsTrial === 1) {
+        if (IsTrial === 1) {
             HistoryPayload.Status = "Free Trial";
             HistoryPayload.Comment = "Vendor upgraded a free trial subscription for the " + PackageName;
-        } else if (Number(req.body.data.Amount) === 0 && req.body.data.IsTrial === 0) {
+        } else if (Number(req.body.data.Amount) === 0 && IsTrial === 0) {
             HistoryPayload.Status = "Downgraded";
             HistoryPayload.Comment = "Vendor Downgraded their subscription to the " + PackageName;
         } else {
@@ -378,16 +520,17 @@ async function putSubscription(req, res, next) {
             data: HistoryPayload
         };
 
+        if(PaymentStatus==="Pending" || IsTrial === 1){
+          await CommonCreateCall(req, res, next);
+        }
 
-        await CommonCreateCall(req, res, next);
-
-        if (req.body.data.IsTrial === 1) {
+        if (IsTrial === 1) {
             const emailPayload = {
                 UserName: req.body.data.UserName || "Customer",
-                StartDate: req.body.data.StartDate,
-                EndDate: req.body.data.EndDate,
+                StartDate: StartDate,
+                EndDate: EndDate,
                 PackageName: PackageName,
-                SubscriptionStatus: req.body.data.SubscriptionStatus,
+                SubscriptionStatus: SubscriptionStatus,
                 EmailID: EmailID,
                 Update: Update,
                 mobileNo: mobileNo,
@@ -624,6 +767,8 @@ async function postSubscriptionPayment(req, res, next) {
         var PackageName = data.PackageName;
 
         var SubscriptionStatus = data.SubscriptionStatus;
+        var PaymentStatus = data.PaymentStatus;
+
         var pdfAttachment = data.pdfAttachment;
 
         var EmailID = data.EmailID;
@@ -644,10 +789,45 @@ async function postSubscriptionPayment(req, res, next) {
         delete data.EmailID;
 
         // SAVE PAYMENT
+        data.PaymentID=randomUUID()
         req.body.data = data;
 
-        await CommonCreateCall(req, res, next);
+        const PaymentResult = await CommonCreateCall(req, res, next);
+        const PaymentID =   req.body.data.PaymentID;
 
+            const HistoryPayload = {
+            ID: randomUUID(),
+            SubscriptionID:   req.body.data.SubscriptionID,
+            VendorName: UserName,
+            PackageName: PackageName,
+            VendorEmail: EmailID,
+            DateTime: new Date(),
+            PaymentID :PaymentID
+        };
+
+        if (!Update) {
+
+            HistoryPayload.Status = "Subscribed";
+
+            HistoryPayload.Comment =
+                `Vendor subscribed to the ${PackageName}`;
+
+        } else {
+
+            HistoryPayload.Status = "Upgraded";
+
+            HistoryPayload.Comment =
+                `Vendor upgraded their subscription to the ${PackageName}`;
+        }
+
+        req.body = {
+            tableName: "HM_SubscriptionHistory",
+            data: HistoryPayload
+        };
+
+        if(PaymentStatus!=="Pending"){
+            await CommonCreateCall(req, res, next);
+        }
         // UPDATE SUBSCRIPTION
         req.body.tableName = "Subscription";
 
@@ -788,8 +968,12 @@ async function postSubscriptionInvoicePayment(req, res, next) {
         const SubTotal = Number(oPaymentData.SubTotal || 0);
         const GrandTotal = Number(oPaymentData.GrandTotal || 0);
         const Status = oPaymentData.Status;
+        const RefundProcessed = oPaymentData.RefundProcessed;
+
 
         delete oPaymentData.RecievedAmount;
+        delete oPaymentData.RefundProcessed;
+
         delete oPaymentData.CGST;
         delete oPaymentData.SGST;
         delete oPaymentData.IGST;
@@ -843,7 +1027,8 @@ async function postSubscriptionInvoicePayment(req, res, next) {
                 IGST:IGST,
                 SubTotal:SubTotal,
                 GrandTotal:GrandTotal,
-                Status:Status
+                Status:Status,
+                RefundProcessed:RefundProcessed
             }
         };
 
