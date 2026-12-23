@@ -320,9 +320,7 @@ async function postSubscription(req, res, next) {
             VendorName: UserName,
             PackageName: PackageName,
             VendorEmail: EmailID,
-                DateTime: new Date().toLocaleString("en-IN", {
-    timeZone: "Asia/Kolkata"
-})
+            DateTime: new Date()
         };
 
         if (IsTrial === 1) {
@@ -496,9 +494,7 @@ async function putSubscription(req, res, next) {
             VendorName: req.body.data.UserName || "Customer",
             PackageName: PackageName,
             VendorEmail: EmailID,
-            DateTime: new Date().toLocaleString("en-IN", {
-    timeZone: "Asia/Kolkata"
-}),
+            DateTime: new Date(),
             SubscriptionID:SubscriptionID
         };
         
