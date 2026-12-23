@@ -604,16 +604,31 @@ async function getSubscriptionInvoice(req, res, next) {
         if (req.query.InvoiceNo) req.body.filters.InvoiceNo = req.query.InvoiceNo;
         if (req.query.SubscriptionID) req.body.filters.SubscriptionID = req.query.SubscriptionID;
         if (req.query.Status) req.body.filters.Status = req.query.Status;
+        if (req.query.UserID) req.body.filters.UserID = req.query.UserID;
 
         if (req.query.StartDate && req.query.EndDate) {
-            req.body.filters.InvoiceDate = [req.query.StartDate, req.query.EndDate];
+            req.body.filters.InvoiceDate = [
+                req.query.StartDate,
+                req.query.EndDate
+            ];
         }
 
         const data = await CommonReadWithFilters(req, res, next);
 
+        // Sort InvoiceNo by financial year and sequence (latest first)
+        data.sort((a, b) => {
+            return b.InvoiceNo.localeCompare(a.InvoiceNo, undefined, {
+                numeric: true
+            });
+        });
+
         res.send({ success: true, data });
+
     } catch (error) {
-        res.status(500).send({ success: false, message: error.message });
+        res.status(500).send({
+            success: false,
+            message: error.message
+        });
     }
 }
 
