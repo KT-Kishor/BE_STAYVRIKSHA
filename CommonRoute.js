@@ -84,6 +84,8 @@ app.post("/Subscription", authenticate, Subscription.postSubscription);
 app.put("/Subscription", authenticate, Subscription.putSubscription);
 app.delete("/Subscription", authenticate, Subscription.deleteSubscription);           
 app.get("/SubscriptionHistory", authenticate, Subscription.SubscriptionHistory);
+app.post("/SubscriptionInvoiceEmail", authenticate, Subscription.SubscriptionInvoiceEmail);
+
 app.get("/SubscriptionInvoice", authenticate, Subscription.getSubscriptionInvoice);
 app.get("/SubscriptionInvoiceDetails", authenticate, Subscription.getSubscriptionInvoiceDetails);
 
