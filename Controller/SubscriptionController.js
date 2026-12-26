@@ -527,7 +527,7 @@ async function putSubscription(req, res, next) {
 
             req.body = emailPayload;
             await SubscriptionDowngradeEmail(req, res, next);
-        }else if(Number(req.body.data.Amount) === 0 && IsTrial === 0 && UDstatus==="Upgraded"){
+        }else if(Number(req.body.data.Amount) > 0 && IsTrial === 0 && UDstatus==="Upgraded"){
                  HistoryPayload.Status = "Upgraded";
             HistoryPayload.Comment = `Subscription Upgraded from ${oldPackageName} to ${PackageName}.`;
             const emailPayload = {
