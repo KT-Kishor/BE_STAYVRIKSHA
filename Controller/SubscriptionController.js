@@ -488,6 +488,7 @@ async function putSubscription(req, res, next) {
         delete req.body.data.EmailID;
         delete req.body.data.UDstatus;
         delete req.body.data.Update;
+        
         delete req.body.data.LoginRole;
         delete req.body.data.mobileNo;
         delete req.body.data.TrialDays;
@@ -509,7 +510,7 @@ async function putSubscription(req, res, next) {
         if (IsTrial === 1) {
             HistoryPayload.Status = "Free Trial";
             HistoryPayload.Comment = `Subscription upgraded from ${oldPackageName} to ${PackageName}.`;
-        } else if (Number(req.body.data.Amount) === 0 && IsTrial === 0 && UDstatus==="Downgraded") {
+        } else if (IsTrial === 0 && UDstatus==="Downgraded") {
             HistoryPayload.Status = "Downgraded";
             HistoryPayload.Comment = `Subscription Downgraded from ${oldPackageName} to ${PackageName}.`;
             const emailPayload = {
@@ -527,7 +528,7 @@ async function putSubscription(req, res, next) {
 
             req.body = emailPayload;
             await SubscriptionDowngradeEmail(req, res, next);
-        }else if(Number(req.body.data.Amount) > 0 && IsTrial === 0 && UDstatus==="Upgraded"){
+        }else if(IsTrial === 0 && UDstatus==="Upgraded"){
                  HistoryPayload.Status = "Upgraded";
             HistoryPayload.Comment = `Subscription Upgraded from ${oldPackageName} to ${PackageName}.`;
             const emailPayload = {
@@ -958,6 +959,8 @@ async function postSubscriptionPayment(req, res, next) {
         var EndDate = data.EndDate;
 
         var PackageName = data.PackageName;
+        var oldPackageName = data.oldPackageName;
+
 
         var SubscriptionStatus = data.SubscriptionStatus;
         var PaymentStatus = data.PaymentStatus;
@@ -970,6 +973,7 @@ async function postSubscriptionPayment(req, res, next) {
 
         // REMOVE EXTRA FIELDS
         delete data.UserName;
+        delete data.oldPackageName;
         delete data.LoginRole;
         delete data.StartDate;
         delete data.pdfAttachment;
@@ -1008,9 +1012,7 @@ async function postSubscriptionPayment(req, res, next) {
         } else {
 
             HistoryPayload.Status = "Upgraded";
-
-            HistoryPayload.Comment =
-                `Vendor upgraded their subscription to the ${PackageName}`;
+            HistoryPayload.Comment = `Subscription Upgraded from ${oldPackageName} to ${PackageName}.`;
         }
 
         req.body = {
